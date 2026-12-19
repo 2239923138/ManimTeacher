@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "scene": "FirstHop",
+  "cues": [
+    {"id":"intro","text":"甲想把数据发给乙。","markers":[{"id":"b","spoken":"乙"}]},
+    {"id":"router","text":"中间隔着一台路由器。","markers":[{"id":"r","spoken":"路由器"}]},
+    {"id":"ask","text":"第一跳，目的 MAC 该填谁的？","spoken_text":"第一跳，目的麦克地址该填谁的？","pause_after":0.3},
+    {"id":"choice","text":"填乙的，还是填路由器左边接口的？","markers":[{"id":"left","spoken":"路由器"}],"pause_after":1.15},
+    {"id":"ip","text":"先看里面的 IP 数据报。","spoken_text":"先看里面的 I P 数据报。","emphasis":["IP 数据报"]},
+    {"id":"end","text":"最终收件人是乙，所以目的 IP 填乙的地址。","spoken_text":"最终收件人是乙，所以目的 I P 填乙的地址。","markers":[{"id":"host","spoken":"乙","occurrence":1},{"id":"why","spoken":"所以"},{"id":"dest","spoken":"目的"}],"captions":[{"from":"$start","text":"最终收件人是乙，"},{"from":"why","text":"所以目的 IP 填乙的地址。"}],"emphasis":["目的 IP"]},
+    {"id":"lan","text":"可乙在另一个网段，甲没法直接把帧交给乙。","markers":[{"id":"a","spoken":"甲"}],"captions":[{"from":"$start","text":"可乙在另一个网段，"},{"from":"a","text":"甲没法直接把帧交给乙。"}]},
+    {"id":"first","text":"这一跳，甲要先把帧交给网关。","markers":[{"id":"gateway","spoken":"网关"}],"captions":[{"from":"$start","text":"这一跳，甲要先把帧交给"},{"from":"gateway","text":"网关。"}],"emphasis":["网关"],"pause_after":0.45,"min_duration":3.8},
+    {"id":"copy","text":"所以，目的 MAC 就填网关左边接口的地址。","spoken_text":"所以，目的麦克地址就填网关左边接口的地址。","markers":[{"id":"mac","spoken":"网关"}],"emphasis":["目的 MAC"]},
+    {"id":"send","text":"现在，这一帧就能从甲送到网关了。","markers":[{"id":"move","spoken":"从甲"}]},
+    {"id":"recap","text":"目的 IP 看终点，目的 MAC 看下一跳。","spoken_text":"目的 I P 看终点，目的麦克地址看下一跳。","markers":[{"id":"hop","spoken":"目的","occurrence":2}],"captions":[{"from":"$start","text":"目的 IP 看终点，"},{"from":"hop","text":"目的 MAC 看下一跳。"}],"emphasis":["终点","下一跳"],"pause_after":1.1}
+  ]
+}

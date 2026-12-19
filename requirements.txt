@@ -1,0 +1,5 @@
+mcp==1.30.0
+pytest==9.2.0
+misaki[zh]==0.9.4
+onnxruntime==1.32.0
+numpy==2.5.5

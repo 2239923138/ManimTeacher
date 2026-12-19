@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "projects_root": ".",
+  "output_root": "../output",
+  "render": {
+    "python": null,
+    "tex_bin": null,
+    "quality": "preview",
+    "preview": {"height": 480, "fps": 15},
+    "final": {"height": 1080, "fps": 60}
+  },
+  "voice": {"enabled": true, "engine": "kokoro", "speaker": "zf_001", "rate": 0.92, "sample_rate": 48000, "cache": true},
+  "subtitle": {"enabled": true, "formats": ["srt","ass"], "burn_in": false, "font": "Microsoft YaHei", "position": "bottom", "color": "#FFFFFF", "outline": true},
+  "timeline": {"auto_sync": true, "chars_per_second": 5, "sentence_pause": 0.3, "paragraph_pause": 0.8},
+  "output": {"keep_silent_video": true, "keep_audio": true, "keep_subtitles": true, "keep_preview": true}
+}

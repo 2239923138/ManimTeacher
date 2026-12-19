@@ -1,0 +1,110 @@
+"""Integer frame / sample conversions shared by both Python environments."""
+
+import re
+from math import ceil, isfinite
+from xml.sax.saxutils import escape
+
+RATE = 48000
+
+
+def frame_for(samples, fps):
+    return (samples * fps + RATE - 1) // RATE
+
+
+def sample_at(frame, fps):
+    return frame * RATE // fps
+
+
+def duration_frames(cue, fps, action):
+    voice = (
+        frame_for(cue["samples"], fps) if cue["samples"] else ceil(cue["reading"] * fps)
+    )
+    return max(action, voice, ceil(cue.get("min_duration", 0) * fps))
+
+
+def prepare(data, opts):
+    if data["schema_version"] not in (1, 2) or not data["scene"].isidentifier():
+        raise ValueError("Invalid version or scene")
+    plan = {}
+    for c in data["cues"]:
+        key = c["id"]
+        if not re.fullmatch(r"[\w.-]+", key) or key in plan:
+            raise ValueError(f"Invalid or duplicate cue: {key}")
+        spoken = c.get("spoken_text", c["text"])
+        display = c.get("display_text", c["text"])
+        if not all(s.strip() for s in (spoken, display, c["text"])):
+            raise ValueError(f"{key}: empty text")
+        for field in ("duration", "min_duration", "pause_after"):
+            t = c.get(field, 0)
+            if type(t) not in (int, float) or not isfinite(t) or t < 0:
+                raise ValueError(f"{key}: invalid {field}")
+        marks = {}
+        for m in c.get("markers", []):
+            name, word = m["id"], m["spoken"]
+            matches = [x.start() for x in re.finditer(re.escape(word), spoken)]
+            i = m.get("occurrence", 1)
+            if (
+                not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name)
+                or not word
+                or name in marks
+                or type(i) != int
+                or not 1 <= i <= len(matches)
+                or (len(matches) > 1 and "occurrence" not in m)
+                or matches[i - 1] <= max(marks.values(), default=-1)
+            ):
+                raise ValueError(f"{key}: ambiguous or invalid marker {name}")
+            marks[name] = matches[i - 1]
+        captions = c.get("captions", [{"from": "$start", "text": display}])
+        bounds = ["$start", *marks]
+        prev = -1
+        for part in captions:
+            idx = bounds.index(part["from"])
+            if idx <= prev or (prev == -1 and idx != 0) or not part["text"].strip():
+                raise ValueError(f"{key}: invalid caption")
+            prev = idx
+        if "".join(p["text"] for p in captions) != display:
+            raise ValueError(f"{key}: captions disagree with display text")
+        reading = c.get("duration", max(1.3, len(spoken) / opts["chars_per_second"]))
+        plan[key] = dict(
+            c,
+            spoken_text=spoken,
+            display_text=display,
+            offsets=marks,
+            reading=reading,
+            captions=captions,
+            samples=0,
+            anchors={},
+            pause_after=c.get("pause_after", opts["sentence_pause"]),
+        )
+    if not plan:
+        raise ValueError("Empty narration")
+    return plan
+
+
+def ssml(c):
+    text = c["spoken_text"]
+    parts = []
+    pos = 0
+    for name, offset in c["offsets"].items():
+        parts.extend([escape(text[pos:offset]), f'<mark name="{name}"/>'])
+        pos = offset
+    parts.append(escape(text[pos:]))
+    return (
+        '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
+        'xml:lang="zh-CN">' + "".join(parts) + "</speak>"
+    )
+
+
+def set_events(c, samples, events):
+    names = c["offsets"]
+    if set(events) != set(names):
+        raise ValueError(f"{c['id']}: missing or extra bookmarks")
+    anchors = {k: round(events[k] * RATE / 10_000_000) for k in names}
+    last = -1
+    for k, v in anchors.items():
+        if not last < v < samples:
+            raise ValueError(f"{c['id']}: invalid bookmark {k} at {v}/{samples}")
+        last = v
+    c.update(
+        samples=samples, anchors=anchors, source="native_bookmark" if names else "pcm"
+    )
