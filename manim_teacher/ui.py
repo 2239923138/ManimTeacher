@@ -80,6 +80,9 @@ class Controller(QObject):
         self.work = ""
         self.disks = []
         self.movies = []
+        self.pending_removals = []
+        self.removed_count = 0
+        self.remove_errors = []
         self.job = job
         self.pid = parent_pid
         self.started = time.monotonic()
@@ -244,14 +247,8 @@ class Controller(QObject):
             row = next((r for r in self.movies if r["job"] == job), None)
             if not row:
                 raise ValueError("该版本已不存在")
-            if self.work == "final-" + job and action == "remove":
-                raise ValueError("正在制作成品，请稍后再删除")
             if action == "produce" and row["quality"] == "preview":
                 self.run("final-" + job)
-            elif action == "remove":
-                videos.remove(row)
-                self.message.emit("已将该版本移入回收站")
-                self.refreshVideos()
             elif action in ("play", "folder"):
                 path = videos.locate(row)
                 if action == "play":
@@ -261,6 +258,42 @@ class Controller(QObject):
         except (OSError, ValueError) as exc:
             self.message.emit(str(exc))
             self.refreshVideos()
+
+    @Slot("QVariantList")
+    def removeVideos(self, jobs):
+        if self.work or not jobs:
+            return
+        by_id = {row["job"]: row for row in self.movies}
+        keys = list(dict.fromkeys(jobs))
+        if any(job not in by_id for job in keys):
+            self.message.emit("列表已变化，请重新选择")
+            self.refreshVideos()
+            return
+        # Snapshot the selection. Removing a final can reveal a hidden preview.
+        self.pending_removals = [by_id[job] for job in reversed(keys)]
+        self.removed_count = 0
+        self.remove_errors = []
+        self.work = "remove-videos"
+        self.changed.emit()
+        QTimer.singleShot(0, self.remove_next)
+
+    def remove_next(self):
+        row = self.pending_removals.pop()
+        try:
+            videos.remove(row)
+            self.removed_count += 1
+        except (ValueError, OSError) as exc:
+            self.remove_errors.append(str(exc))
+        if self.pending_removals:
+            QTimer.singleShot(0, self.remove_next)
+            return
+        self.work = ""
+        self.changed.emit()
+        self.refreshVideos()
+        note = f"已移入回收站 {self.removed_count} 项"
+        if self.remove_errors:
+            note += f"，{len(self.remove_errors)} 项未删除 · {self.remove_errors[0]}"
+        self.message.emit(note)
 
     @Slot()
     def scan(self):
@@ -277,6 +310,8 @@ class Controller(QObject):
 
     @Slot(str)
     def run(self, key):
+        if self.work == "remove-videos":
+            return
         if self.process:
             if key == self.work and key in models.SPEAKERS:
                 self.process.stdin.close()

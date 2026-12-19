@@ -243,7 +243,10 @@ Shell {
     }
     Component {
         id: videos
-        Videos { backend: win.backend }
+        Videos {
+            backend: win.backend
+            scrollOffset: scroll.contentY
+        }
     }
     Component {
         id: defaults

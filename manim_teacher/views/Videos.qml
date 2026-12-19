@@ -1,38 +1,87 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 Column {
     id: library
     required property var backend
     property var selected: ({})
+    required property real scrollOffset
+    property bool managing: false
+    property var checkedJobs: []
+    readonly property bool removing: backend.busy === "remove-videos"
+    onCategoryChanged: checkedJobs = []
+    onManagingChanged: checkedJobs = []
+    onEntriesChanged: checkedJobs = []
     property string category: "all"
     readonly property var entries: backend.moviesList.filter(r => category === "all" || category === r.quality)
     Component.onCompleted: backend.refreshVideos()
 
-    Sheet {
+    Item {
         width: parent.width
         height: 54
-        SelectBox {
-            id: filter
-            objectName: "videoFilter"
-            anchors.verticalCenter: parent.verticalCenter
-            options: [["all", "全部"], ["preview", "预览"], ["final", "成品"]]
-            value: library.category
-            onPicked: choice => library.category = choice
-        }
-        Type {
-            anchors.left: filter.right
-            anchors.leftMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            color: "#60797a"
-            text: library.entries.length + " 个版本"
-        }
-        ActionButton {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: "refresh"
-            text: "刷新"
-            quiet: true
-            onClicked: library.backend.refreshVideos()
+        z: 2
+        Sheet {
+            width: parent.width
+            height: parent.height
+            y: Math.max(0, library.scrollOffset - 8)
+            Rectangle {
+                anchors.fill: parent
+                color: "white"
+            }
+            SelectBox {
+                id: filter
+                objectName: "videoFilter"
+                anchors.verticalCenter: parent.verticalCenter
+                width: library.managing ? 110 : 162
+                options: [["all", "全部"], ["preview", "预览"], ["final", "成品"]]
+                value: library.category
+                enabled: !library.removing
+                onPicked: choice => library.category = choice
+            }
+            Type {
+                anchors.left: filter.right
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                color: "#60797a"
+                text: library.managing ? "已选 " + library.checkedJobs.length + " 项" : library.entries.length + " 个版本"
+            }
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                ActionButton {
+                    visible: !library.managing
+                    glyph: "refresh"
+                    text: "刷新"
+                    quiet: true
+                    enabled: !library.removing
+                    onClicked: library.backend.refreshVideos()
+                }
+                ActionButton {
+                    objectName: "selectAllVideos"
+                    visible: library.managing
+                    enabled: library.entries.length > 0
+                    property bool allSelected: library.checkedJobs.length === library.entries.length && enabled
+                    text: allSelected ? "取消全选" : "全选"
+                    quiet: true
+                    onClicked: library.checkedJobs = allSelected ? [] : library.entries.map(r => r.job)
+                }
+                ActionButton {
+                    objectName: "deleteVideos"
+                    visible: library.managing
+                    enabled: library.checkedJobs.length > 0 && !library.backend.busy
+                    ink: "#b14442"
+                    text: "删除"
+                    onClicked: confirm.open()
+                }
+                ActionButton {
+                    objectName: "manageVideos"
+                    text: library.removing ? "删除中…" : library.managing ? "完成" : "管理"
+                    enabled: library.managing || (!library.backend.busy && library.entries.length > 0)
+                    primary: library.managing
+                    onClicked: library.managing = !library.managing
+                }
+            }
         }
     }
     Type {
@@ -49,11 +98,12 @@ Column {
             id: entry
             required property var modelData
             width: library.width
-            height: width < 660 ? 126 : 92
+            height: !library.managing && width < 660 ? 126 : 92
             property string edition: modelData.quality === "preview" ? "预览" : "成品"
             Column {
-                y: entry.width < 660 ? 12 : 19
-                width: entry.width < 660 ? entry.width : controls.x - 10
+                x: library.managing ? 42 : 0
+                y: entry.height === 92 ? 19 : 12
+                width: library.managing || entry.width < 660 ? entry.width - x : controls.x - 10
                 spacing: 8
                 Row {
                     spacing: 10
@@ -86,6 +136,7 @@ Column {
             }
             Row {
                 id: controls
+                visible: !library.managing
                 y: entry.width < 660 ? 76 : 27
                 anchors.right: parent.right
                 spacing: 6
@@ -111,16 +162,36 @@ Column {
                     text: "目录"
                     onClicked: library.backend.video(entry.modelData.job, "folder")
                 }
-                ActionButton {
-                    objectName: "delete_" + entry.modelData.job
-                    quiet: true
-                    text: "删除"
-                    ink: "#b14442"
-                    onClicked: {
-                        library.selected = entry.modelData
-                        confirm.open()
+            }
+            CheckBox {
+                id: tick
+                objectName: "select_" + entry.modelData.job
+                anchors.fill: parent
+                visible: library.managing
+                Accessible.name: entry.modelData.project + " " + entry.modelData.date
+                checked: library.checkedJobs.includes(entry.modelData.job)
+                nextCheckState: () => checkState
+                onClicked: {
+                    const job = entry.modelData.job
+                    library.checkedJobs = checked ? library.checkedJobs.filter(id => id !== job)
+                                                  : library.checkedJobs.concat([job])
+                }
+                indicator: Rectangle {
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 21
+                    height: 21
+                    radius: 5
+                    color: tick.checked ? "#def3ed" : "white"
+                    border.color: tick.checked || tick.hovered || tick.visualFocus ? "#288579" : "#a8bfbd"
+                    border.width: tick.visualFocus ? 2 : 1
+                    Image {
+                        anchors.fill: parent
+                        source: "icons/check.svg"
+                        visible: tick.checked
                     }
                 }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
         }
     }
@@ -157,31 +228,27 @@ Column {
     }
     SoftDialog {
         id: confirm
-        title: "将这个版本移入回收站？"
+        title: "将选中的 " + library.checkedJobs.length + " 个版本移入回收站？"
         contentItem: Column {
             spacing: 14
             Type {
                 width: 440
-                strong: true
-                text: (library.selected.project || "") + "  ·  " + (library.selected.date || "")
-            }
-            Type {
-                width: 440
                 wrapMode: Text.Wrap
                 color: "#52696c"
-                text: "将移走本版成片、无声视频、字幕、配音和清单。源码、素材、制作记录和其他版本都会保留。"
+                text: "将移走所选版本的成片、无声视频、字幕、配音和清单。源码、素材、制作记录和其他版本都会保留。"
             }
             Row {
                 anchors.right: parent.right
                 spacing: 10
-                ActionButton { text: "取消"; onClicked: confirm.close() }
+                ActionButton { objectName: "cancelDelete"; text: "取消"; onClicked: confirm.close() }
                 ActionButton {
                     objectName: "confirmDelete"
                     text: "移入回收站"
                     ink: "#b14442"
                     onClicked: {
                         confirm.close()
-                        library.backend.video(library.selected.job, "remove")
+                        library.backend.removeVideos(library.checkedJobs)
+                        library.managing = false
                     }
                 }
             }
