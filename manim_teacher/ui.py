@@ -26,7 +26,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices, QFont, QGuiApplication, QIcon, QImage
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import assets, models, pipeline
+from . import assets, models, pipeline, videos
 from . import preferences as pref
 from .preview import TEXT
 
@@ -63,6 +63,7 @@ def spawn(module, args, stdin=subprocess.DEVNULL, **streams):
 class Controller(QObject):
     changed = Signal()
     message = Signal(str)
+    videosChanged = Signal()
     diskChanged = Signal()
     jobChanged = Signal()
     packsChanged = Signal()
@@ -78,6 +79,7 @@ class Controller(QObject):
         self.transfer = None
         self.work = ""
         self.disks = []
+        self.movies = []
         self.job = job
         self.pid = parent_pid
         self.started = time.monotonic()
@@ -224,6 +226,42 @@ class Controller(QObject):
         except (OSError, ValueError) as exc:
             self.message.emit(str(exc))
 
+    @Property("QVariantList", notify=videosChanged)
+    def moviesList(self):
+        return self.movies
+
+    @Slot()
+    def refreshVideos(self):
+        try:
+            self.movies = videos.catalog()
+            self.videosChanged.emit()
+        except (OSError, ValueError, KeyError) as exc:
+            self.message.emit(f"无法读取成片目录 · {exc}")
+
+    @Slot(str, str)
+    def video(self, job, action):
+        try:
+            row = next((r for r in self.movies if r["job"] == job), None)
+            if not row:
+                raise ValueError("该版本已不存在")
+            if self.work == "final-" + job and action == "remove":
+                raise ValueError("正在制作成品，请稍后再删除")
+            if action == "produce" and row["quality"] == "preview":
+                self.run("final-" + job)
+            elif action == "remove":
+                videos.remove(row)
+                self.message.emit("已将该版本移入回收站")
+                self.refreshVideos()
+            elif action in ("play", "folder"):
+                path = videos.locate(row)
+                if action == "play":
+                    path /= "final.mp4"
+                if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                    self.message.emit("无法打开，请检查默认应用")
+        except (OSError, ValueError) as exc:
+            self.message.emit(str(exc))
+            self.refreshVideos()
+
     @Slot()
     def scan(self):
         if self.scanner is None:
@@ -247,6 +285,10 @@ class Controller(QObject):
             return
         if key in models.SPEAKERS:
             module, args = "manim_teacher.preview", [key, "--controlled"]
+        elif key.startswith("final-"):
+            module, args = "manim_teacher.videos", [key[6:]]
+        elif key == "clear-cache":
+            module, args = "manim_teacher.assets", ["--clean"]
         elif key == "model":
             module, args = "manim_teacher.models", ["--with-runtime"]
         elif key == "remove-model":
@@ -292,10 +334,17 @@ class Controller(QObject):
                 self.process.stdin.close()
             if self.process.returncode and self.work != "stopping":
                 self.message.emit("操作失败，请检查 jobs/settings.log")
+            elif self.work.startswith("final-"):
+                self.message.emit("成品已保存 · 1080p 60 帧")
+                self.refreshVideos()
+            elif self.work == "clear-cache":
+                self.message.emit("已清除安装与配音缓存")
             elif self.work == "model":
                 self.message.emit("语音包已校验")
             elif self.work == "remove-model":
                 self.message.emit("已移除共享语音包")
+            if self.work == "clear-cache" or self.work.startswith("final-"):
+                self.scan()
             self.work = ""
             self.process = None
             self.changed.emit()
@@ -323,9 +372,6 @@ class Controller(QObject):
         self.jobChanged.emit()
         if state in ("succeeded", "failed"):
             self.timer.stop()
-            QTimer.singleShot(
-                1200 if state == "succeeded" else 4000, QGuiApplication.quit
-            )
 
     def cleanup(self):
         self.executor.shutdown(wait=False, cancel_futures=True)

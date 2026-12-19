@@ -55,6 +55,16 @@ Column {
             strong: true
         }
         ActionButton {
+            objectName: "clearCache"
+            anchors.right: refresh.left
+            anchors.rightMargin: 10
+            y: 14
+            enabled: !root.backend.busy
+            text: root.backend.busy === "clear-cache" ? "清理中…" : "清除缓存"
+            onClicked: clearDialog.open()
+        }
+        ActionButton {
+            id: refresh
             anchors.right: parent.right
             anchors.rightMargin: 0
             y: 14
@@ -179,7 +189,33 @@ Column {
             width: parent.width
             size: 15
             color: "#667e86"
-            text: "按项目目录内的文件大小统计，包含运行环境和构建缓存。"
+            text: "缓存包含依赖安装包和逐句配音。硬链接会使实际释放空间小于统计值。"
+        }
+    }
+    SoftDialog {
+        id: clearDialog
+        title: "清除本地缓存？"
+        contentItem: Column {
+            spacing: 16
+            Type {
+                width: 430
+                wrapMode: Text.Wrap
+                text: "清除本项目的 uv 安装缓存和逐句配音缓存。下次安装依赖可能需要重新下载，配音也需要重新合成。保留运行环境、语音模型、工程和视频。"
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 10
+                ActionButton { text: "取消"; onClicked: clearDialog.close() }
+                ActionButton {
+                    objectName: "confirmClear"
+                    text: "确认清除"
+                    ink: "#b14442"
+                    onClicked: {
+                        clearDialog.close()
+                        root.backend.run("clear-cache")
+                    }
+                }
+            }
         }
     }
 }

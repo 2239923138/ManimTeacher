@@ -39,6 +39,7 @@ def build_video(
     engine=None,
     speaker=None,
     show_progress=False,
+    preview_job=None,
 ):
     job = uuid.uuid4().hex
     folder = JOBS / job
@@ -99,6 +100,10 @@ def build_video(
         plan = timing.prepare(data, cfg["timeline"])
         render = cfg["render"]
         fps = render[quality]["fps"]
+        if preview_job:
+            if quality != "final" or fps != 60 or render[quality]["height"] != 1080:
+                raise ValueError("Expected 1080p60 final preset")
+            state["preview_job"] = preview_job
         if fps not in (15, 60):
             raise ValueError("Unsupported FPS")
         output_root = (base / cfg["output_root"]).resolve()
@@ -109,6 +114,8 @@ def build_video(
         guard = destination / ".busy"
         guard.mkdir()
         lock = guard
+        if (ROOT / "cache/.cleaning").exists():
+            raise ValueError("Cache cleanup in progress")
         py = render["python"] or sys.executable
         ff = subprocess.check_output(
             [py, "-c", "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"],

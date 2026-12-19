@@ -4,8 +4,8 @@ import QtQuick.Controls.Basic
 Shell {
     id: win
     title: "ManimTeacher · 管理中心"
-    readonly property var pages: ["用户偏好", "资源包", "语音", "关于"]
-    readonly property var notes: ["设置制作时的默认选项。对话中的临时要求优先。", "查看已安装的资源，右键单击资源可管理本地文件。", "展开语音包，试听并选择默认音色。", "查看应用信息和本地存储空间。"]
+    readonly property var pages: ["视频管理", "用户偏好", "资源包", "语音", "关于"]
+    readonly property var notes: ["按生成时间排列，每次制作保留一个独立版本。", "设置制作时的默认选项。对话中的临时要求优先。", "查看已安装的资源，右键单击资源可管理本地文件。", "展开语音包，试听并选择默认音色。", "查看应用信息和本地存储空间。"]
     property int pageIndex: 0
     property bool leaving: false
     property int navWidth: surface.width < 910 ? 185 : 222
@@ -15,7 +15,7 @@ Shell {
         pageIndex = i;
         scroll.contentY = 0;
         fade.restart();
-        if (i === 3)
+        if (i === 4)
             backend.scan();
     }
     onClosing: function (ev) {
@@ -170,7 +170,7 @@ Shell {
                 x: 8
                 y: 8
                 width: scroll.width - 16
-                sourceComponent: [defaults, resources, sound, about][win.pageIndex]
+                sourceComponent: [videos, defaults, resources, sound, about][win.pageIndex]
                 ParallelAnimation {
                     id: fade
                     NumberAnimation {
@@ -196,7 +196,7 @@ Shell {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 84
-            visible: win.pageIndex === 0 || win.pageIndex === 2 || win.backend.dirty
+            visible: win.pageIndex === 1 || win.pageIndex === 3 || win.backend.dirty
             Rectangle {
                 width: parent.width - 2 * parent.parent.inset
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -240,6 +240,10 @@ Shell {
                 }
             }
         }
+    }
+    Component {
+        id: videos
+        Videos { backend: win.backend }
     }
     Component {
         id: defaults

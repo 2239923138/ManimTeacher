@@ -9,7 +9,7 @@ from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QTest
 
-from manim_teacher import assets, models, preferences, server, ui
+from manim_teacher import assets, models, preferences, server, ui, videos
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +55,8 @@ def test_settings(app, tmp_path, monkeypatch, catalog):
         QTest.mouseClick(window, button, Qt.NoModifier, pos.toPoint())
         app.processEvents()
 
+    click("nav1")
+    QTest.qWait(250)
     save = find(window.contentItem(), "save")
     assert window.grabWindow().width() >= window.width() * 1.5
 
@@ -87,7 +89,7 @@ def test_settings(app, tmp_path, monkeypatch, catalog):
     choose("progress", 1)
     click("save")
     assert not ctrl.dirty and preferences.load()["progress"] is False
-    click("nav1")
+    click("nav2")
     QTest.qWait(240)
     assert find(window.contentItem(), "pack_geometry") is None
     window.resize(842, 700)
@@ -107,7 +109,7 @@ def test_settings(app, tmp_path, monkeypatch, catalog):
     click("confirmUninstall")
     QTest.qWait(100)
     assert not ctrl.packs and not server.list_resources()["assets"]
-    click("nav2")
+    click("nav3")
     QTest.qWait(240)
     click("expandVoice")
     QTest.qWait(220)
@@ -133,7 +135,7 @@ def test_resource_rows_remain_clear_on_hover(app, tmp_path, monkeypatch, catalog
     engine = ui.create_view(ctrl)
     window = engine.rootObjects()[0]
     window.resize(1130, 764)
-    nav = find(window.contentItem(), "nav1")
+    nav = find(window.contentItem(), "nav2")
     QTest.mouseClick(
         window, Qt.LeftButton, Qt.NoModifier, nav.mapToScene(QPointF(40, 20)).toPoint()
     )
@@ -184,7 +186,97 @@ def test_progress(app, monkeypatch):
     assert bar.x() == 0 and bar.width() == pytest.approx(
         bar.parentItem().width() * 3 / 8, abs=1
     )
+    assert window.flags() & Qt.WindowStaysOnTopHint
+    shine = find(window.contentItem(), "progressShine")
+    x = shine.x()
+    QTest.qWait(130)
+    assert x != shine.x() and shine.parentItem().clip()
+    status.update(state="composing", progress={})
+    ctrl.poll_job()
+    QTest.qWait(300)
+    assert .9 < bar.width() / bar.parentItem().width() < 1
+    status.update(state="succeeded")
+    ctrl.poll_job()
+    QTest.qWait(300)
+    assert bar.width() == pytest.approx(bar.parentItem().width())
+    assert not shine.isVisible()
+    QTest.qWait(1400)
+    assert not window.isVisible()
+
+
+def test_video_library(app, tmp_path, monkeypatch):
+    root = tmp_path / "output"
+    monkeypatch.setattr(videos, "root", lambda: root)
+    dest = root / "lesson" / "preview"
+    latest = dest / "latest.json"
+    old, new = "a" * 32, "b" * 32
+    for job in (old, new):
+        path = dest / job
+        path.mkdir(parents=True)
+        (path / "final.mp4").write_bytes(b"fixture")
+        data = dict(project="lesson", quality="preview", state="succeeded", job_id=job)
+        ui.pipeline.write(path / "manifest.json", data)
+        ui.pipeline.write(latest, data)
+
+    ctrl = ui.Controller()
+    engine = ui.create_view(ctrl)
+    window = engine.rootObjects()[0]
+    QTest.qWait(280)
+    assert len(ctrl.movies) == 2
+
+    def click(name):
+        item = find(window.contentItem(), name)
+        point = item.mapToScene(QPointF(item.width()/2, item.height()/2))
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, point.toPoint())
+        QTest.qWait(130)
+
+    monkeypatch.setattr(videos, "recycle", lambda path: path.rename(tmp_path / path.name))
+    actions = []
+    monkeypatch.setattr(ctrl, "run", actions.append)
+    click("videoFilter")
+    click("videoFilter_2")
+    assert find(window.contentItem(), "produce_" + new) is None
+    click("videoFilter")
+    click("videoFilter_1")
+    click("produce_" + new)
+    click("startFinal")
+    assert actions == ["final-" + new]
+    click("delete_" + new)
+    assert (dest / new).exists()
+    click("confirmDelete")
+    assert not (dest / new).exists()
+    assert ui.pipeline.read(latest)["job_id"] == old
+    assert len(ctrl.movies) == 1
+    row = ctrl.movies[0]
+    guard = dest / ".busy"
+    guard.mkdir()
+    with pytest.raises(ValueError):
+        videos.remove(row)
+    guard.rmdir()
+    extra = dest / old / "notes.txt"
+    extra.write_text("keep")
+    with pytest.raises(ValueError):
+        videos.remove(row)
+    extra.rename(tmp_path / extra.name)
+
+    def occupied(path):
+        raise PermissionError("busy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(videos, "recycle", occupied)
+        with pytest.raises(PermissionError):
+            videos.remove(row)
+        assert ui.pipeline.read(latest)["job_id"] == old
+    videos.remove(row)
+    assert not latest.exists() and not videos.catalog()
+    monkeypatch.setattr(ctrl, "scan", lambda: None)
+    click("nav4")
+    QTest.qWait(250)
+    click("clearCache")
+    click("confirmClear")
+    assert actions[-1] == "clear-cache"
     window.close()
+    ctrl.cleanup()
 
 
 def test_assets(tmp_path, monkeypatch, catalog):
@@ -232,3 +324,45 @@ def test_shared_model_removal(tmp_path, monkeypatch):
     voice.write_bytes(b"sample")
     models.remove()
     assert [file.name for file in tmp_path.iterdir()] == ["extra.txt"]
+
+
+def test_cache_scope(tmp_path):
+    base = tmp_path / "examples"
+    base.mkdir()
+    ui.pipeline.write(base / "config.json", {"output_root": "../output"})
+    cache = tmp_path / "cache"
+    for key in ("voice", "python", "kokoro"):
+        (cache / key).mkdir(parents=True)
+        (cache / key / "keep").write_bytes(b"keep")
+    wav = cache / "voice" / ("b" * 64 + ".wav")
+    wav.write_bytes(b"test")
+    guard = tmp_path / "output/ip/preview/.busy"
+    guard.mkdir(parents=True)
+    with pytest.raises(ValueError):
+        assets.clean_cache(tmp_path)
+    assert wav.exists()
+    guard.rmdir()
+    assets.clean_cache(tmp_path)
+    assert not wav.exists() and len(list(cache.glob("*/keep"))) == 3
+
+
+def test_produce(tmp_path, monkeypatch):
+    monkeypatch.setattr(videos, "root", lambda: tmp_path)
+    job = "a" * 32
+    source = tmp_path / "topic/preview" / job
+    source.mkdir(parents=True)
+    (source / "final.mp4").touch()
+    ui.pipeline.write(source / "manifest.json", dict(
+        job_id=job, project="topic", quality="preview", state="succeeded",
+        mode="kokoro", speaker="zm_010", burn_in=True))
+    monkeypatch.setattr(ui.pipeline, "build_video", lambda project, **opts: opts)
+    assert videos.produce(job) == dict(quality="final", voice=True, engine="kokoro",
+        mock=False, speaker="zm_010", burn=True, show_progress=True, preview_job=job)
+    dest = tmp_path / "topic/final" / ("b" * 32)
+    dest.mkdir(parents=True)
+    (dest / "final.mp4").touch()
+    ui.pipeline.write(dest / "manifest.json", dict(job_id=dest.name, project="topic",
+        quality="final", state="succeeded", preview_job=job))
+    assert [r["quality"] for r in videos.catalog()] == ["final"]
+    with pytest.raises(ValueError):
+        videos.produce(job)

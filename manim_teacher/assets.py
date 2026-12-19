@@ -3,7 +3,11 @@
 import hashlib
 import json
 import os
+import re
+import shutil
 import stat
+import subprocess
+import sys
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -133,5 +137,43 @@ def usage(root=ROOT):
     return sizes
 
 
+def clean_cache(root=ROOT):
+    cache = root / "cache"
+    if not cache.exists():
+        return
+    uv_cache = cache / "uv"
+    voice = cache / "voice"
+    tag = uv_cache / "CACHEDIR.TAG"
+    for path in (cache, uv_cache, voice, tag):
+        if path.is_symlink() or path.is_junction():
+            raise ValueError("缓存路径异常")
+    guard = cache / ".cleaning"
+    guard.mkdir()
+    try:
+        base = root / "examples"
+        config = json.loads((base / "config.json").read_text(encoding="utf-8-sig"))
+        if any((base / config["output_root"]).glob("*/*/.busy")):
+            raise ValueError("有任务正在制作")
+        if uv_cache.exists() and any(uv_cache.iterdir()):
+            if not tag.read_bytes().startswith(b"Signature: 8a477f597d28d172789f06886806bc55"):
+                raise ValueError("无法确认 uv 缓存目录")
+            local = root / ".venv/Scripts/uv.exe"
+            uv = str(local) if local.is_file() else shutil.which("uv")
+            if not uv:
+                raise FileNotFoundError("uv")
+            subprocess.run([uv, "cache", "clean", "--cache-dir", str(uv_cache)],
+                           check=True, timeout=180)
+        if voice.is_dir():
+            for path in voice.iterdir():
+                if (re.fullmatch(r"[0-9a-f]{64}\.(wav|json)", path.name)
+                        and not path.is_symlink() and path.is_file()):
+                    path.unlink()
+    finally:
+        guard.rmdir()
+
+
 if __name__ == "__main__":
-    print(json.dumps(usage()))
+    if sys.argv[1:] == ["--clean"]:
+        clean_cache()
+    else:
+        print(json.dumps(usage()))

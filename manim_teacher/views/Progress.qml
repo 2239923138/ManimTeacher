@@ -4,6 +4,45 @@ import QtQuick.Controls.Basic
 Shell {
     id: win
     compact: true
+    flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint
+    property bool dismissed: false
+    property real zoom: .83
+    property real alpha: 0
+    Component.onCompleted: {
+        contentItem.scale = Qt.binding(() => win.zoom)
+        contentItem.opacity = Qt.binding(() => win.alpha)
+        enter.start()
+    }
+    ParallelAnimation {
+        id: enter
+        NumberAnimation { target: win; property: "zoom"; to: 1; duration: 450; easing.type: Easing.OutBack; easing.overshoot: 2 }
+        NumberAnimation { target: win; property: "alpha"; to: 1; duration: 180 }
+    }
+    onClosing: function(event) {
+        if (dismissed) return
+        event.accepted = false
+        if (!leave.running) {
+            enter.stop()
+            leave.start()
+        }
+    }
+    ParallelAnimation {
+        id: leave
+        NumberAnimation { target: win; property: "zoom"; to: .84; duration: 280; easing.type: Easing.InBack; easing.overshoot: 2 }
+        SequentialAnimation {
+            PauseAnimation { duration: 95 }
+            NumberAnimation { target: win; property: "alpha"; to: 0; duration: 185 }
+        }
+        onFinished: {
+            win.dismissed = true
+            win.close()
+        }
+    }
+    Timer {
+        running: win.ok || win.failed
+        interval: win.ok ? 1200 : 4000
+        onTriggered: win.close()
+    }
     title: "ManimTeacher · 制作进度"
     property var t: backend.task
     property bool ok: t.state === "succeeded"
@@ -58,27 +97,44 @@ Shell {
                 radius: height / 2
                 color: "#4caa99"
                 visible: !win.failed
-                width: win.ok ? track.width : win.t.total ? track.width * win.t.done / win.t.total : track.width * .24
-                Behavior on width {
-                    NumberAnimation {
-                        duration: 200
-                    }
+                // Keep the same left edge during preparation and post-production.
+                readonly property real fraction: {
+                    if (win.ok) return 1
+                    if (["timing", "subtitling", "composing", "publishing"].includes(win.t.state)) return .96
+                    if (win.t.state === "rendering" && win.t.total)
+                        return Math.max(.04, Math.min(.96, win.t.done / win.t.total))
+                    return .04
                 }
-                SequentialAnimation on x {
-                    running: !win.ok && !win.failed && !win.t.total
-                    loops: Animation.Infinite
-                    onRunningChanged: if (!running)
-                        fillBar.x = 0
-                    NumberAnimation {
-                        from: 0
-                        to: track.width * .76
-                        duration: 850
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 0
-                        duration: 850
-                        easing.type: Easing.InOutSine
+                width: track.width * fraction
+                Behavior on width {
+                    NumberAnimation { duration: 230; easing.type: Easing.OutCubic }
+                }
+                Item {
+                    anchors.fill: parent
+                    anchors.leftMargin: 3
+                    anchors.rightMargin: 3
+                    clip: true
+                    visible: !win.ok && !win.failed
+                    Rectangle {
+                        id: shine
+                        objectName: "progressShine"
+                        height: parent.height
+                        width: Math.min(100, parent.width * .7)
+                        property real phase: 0
+                        x: phase * (parent.width + width) - width
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "#00ffffff" }
+                            GradientStop { position: .6; color: "#dcffffff" }
+                            GradientStop { position: 1; color: "#00ffffff" }
+                        }
+                        NumberAnimation on phase {
+                            running: shine.visible
+                            from: 0
+                            to: 1
+                            duration: 1400
+                            loops: Animation.Infinite
+                        }
                     }
                 }
             }
