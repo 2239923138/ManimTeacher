@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "key": "geometry",
+      "title": "空间几何",
+      "description": "用立方体和棱锥示意可见棱与隐藏棱。",
+      "size": 420,
+      "sha256": "8a24441056c1ca52756a33a174008ad7398b34f959d993de10a3cdbe8006d0ed"
+    },
+    {
+      "key": "network",
+      "title": "计算机网络",
+      "description": "用两台主机和一台路由器演示跨网段通信。",
+      "size": 462,
+      "sha256": "f673e98eaa782614cfa8f153cdc9502305973b33fc40f68272d7d790f995dea1"
+    },
+    {
+      "key": "curves",
+      "title": "函数图像",
+      "description": "在同一坐标系中对比正弦曲线与抛物线。",
+      "size": 383,
+      "sha256": "427f7c49aa06db8e9644f866190d729e882b43f3fdffca21e294a2e2c1886a4f"
+    }
+  ]
+}
