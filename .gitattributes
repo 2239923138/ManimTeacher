@@ -4,3 +4,5 @@
 *.py text eol=lf
 *.md text eol=lf
 *.json text eol=lf
+*.svg text eol=lf
+*.qml text eol=lf

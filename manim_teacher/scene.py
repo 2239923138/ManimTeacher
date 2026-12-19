@@ -8,6 +8,7 @@ from pathlib import Path
 
 from manim import Scene, config
 
+from manim_teacher.progress import report
 from manim_teacher.timing import RATE, duration_frames, frame_for
 
 
@@ -82,6 +83,7 @@ class TeachingScene(Scene):
         )
         self.hold(pause)
         self.rows.append(row)
+        report(Path.cwd(), "rendering", len(self.rows), len(self.plan))
         self.active = False
 
     def tear_down(self):

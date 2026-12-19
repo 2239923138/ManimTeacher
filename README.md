@@ -2,7 +2,22 @@
 
 用一份 Manim 场景和一份中文讲稿制作教学动画。程序在本地合成配音，根据发音时长安排关键动作，再从实际渲染帧生成外置字幕。CLI 与 MCP 使用同一条流程。
 
-当前为 Windows 原型。示例只讲跨网段通信的第一跳，便于比较音色、字幕与动作同步。首版管理界面规划仅包含资源包与语音选择，尚未实现。
+当前为 Windows 原型。示例只讲跨网段通信的第一跳。可仅生成动画和字幕，也可使用离线中文语音。
+
+[开发进度与中文 TTS 测试交接](docs/07-progress.md) 汇总当前功能、已验证的结果和下一轮音色对比步骤。
+
+## 桌面管理中心
+
+首次使用或从旧版升级时运行 `.\setup.cmd` 安装 Qt 6 依赖并生成快捷方式。项目移动后需重新运行一次安装脚本。双击项目根目录的 `ManimTeacher.lnk` 直接启动无控制台的 `pythonw.exe`，或执行 `.runtime\Scripts\python.exe -m manim_teacher manage`。MCP 客户端也可以调用 `open_settings` 打开本机窗口，无需常驻。拖动顶部可移动窗口，拖动四边或四角可调整大小。
+
+- **用户偏好**可选讲解模式、配音、字幕和进度窗。偏好和音色有实际变化时才能点击「保存设置」，写入本机的 `preferences.local.json`。
+- **资源包**顶部是内置示例。列表只显示已安装的附加资源。点击「安装资源」才会访问 [GitHub 资源目录](https://github.com/2239923138/ManimTeacher/tree/codex/resources)，可下载与当前版本匹配的三个 SVG 示例。安装后，MCP 工具 `list_resources` 返回可用文件路径。右键已安装的资源可卸载并删除本地文件。完整学科扩展包仍在规划中。
+- **语音**每行对应一个语音包，展开后可设置默认音色，用同一段中文试听男声和女声。右键管理共享的 Kokoro 模型，可下载、校验或移除。试听不会修改默认音色。
+- **关于**按类别显示当前项目目录的文件大小及占比。统计包含运行环境、缓存和制作记录，按路径累加逻辑字节，跳过重定向目录。硬链接和磁盘压缩会使结果与实际磁盘分配量不同。
+
+Agent 在写稿前先调用 get_preferences，当前对话明确要求优先，临时覆盖不回写。默认 voice 为 ask。只写文案时不询问配音。制作视频时若未选择语音，MCP 返回 needs_input，确认后显式传入 voice 布尔值。选 off 或 on 则使用保存的默认值。教学模式由 Skill 处理。命令行无交互时 ask 采用仅字幕。
+
+MCP 默认弹出进度窗，单次可传 show_progress=false，CLI 可加 --progress。关闭窗口不取消任务。语音和渲染使用实际完成段数，不具备精确计数的步骤只显示阶段。完成后自动关闭。仅在服务与用户共享交互桌面时可见。
 
 ## 快速开始
 
@@ -13,19 +28,19 @@
 .runtime\Scripts\python.exe -m manim_teacher build ip
 ~~~
 
-安装脚本创建本地 Python 3.12 环境并下载校验模型和两种音色（约 340 MB，另需 Python 依赖）。已用其他版本创建过 .runtime 时请改用全新目录。语音推理默认走 CPU，制作时不上传讲稿。工程路径含空格时，客户端的命令和参数应分开填写。
+安装脚本创建本地 Python 3.12 环境，默认无需语音模型。需要配音时在语音页下载安装或执行 `.\setup.cmd --voice`，将额外安装语音依赖并下载校验约 340 MB 的模型与两种音色。语音推理走 CPU，制作时不上传讲稿。
 
 默认生成 480p15 预览。打开 output/ip/preview/latest.json 查看当前产物路径。每次制作都在独立子目录，失败保留上一版。将 final.mp4 和 final.ass 放在同一文件夹，使用支持 ASS 的播放器（例如 mpv）。若未自动加载，把 ASS 拖入播放器。播放器覆盖样式或缺少字体时外观可能改变。兼容用的纯文本 SRT 放在 compatibility 子目录，避免播放器误选。只分享单个文件且需保证字幕可见时使用 --burn。
 
 ~~~powershell
-.runtime\Scripts\python.exe -m manim_teacher build ip --speaker zm_010
+.runtime\Scripts\python.exe -m manim_teacher build ip --mode kokoro --speaker zm_010
 .runtime\Scripts\python.exe -m manim_teacher build ip --burn
 .runtime\Scripts\python.exe -m manim_teacher build ip --mode silent
 .runtime\Scripts\python.exe -m pytest -q
 .runtime\Scripts\python.exe tests/mcp_ip.py
 ~~~
 
-最后一条会启动本机 MCP 客户端，实际制作一份视频并查询状态。可选 --mode mock 仅生成测试音。--mode windows 供已安装 Microsoft Huihui Desktop 的机器做兼容对照。--quality final 单独生成 1080p60。
+最后一条需要语音包，会启动本机 MCP 客户端，实际制作一份视频并查询状态。可选 --mode mock 仅生成测试音。--mode windows 供已安装 Microsoft Huihui Desktop 的机器做兼容对照。--quality final 单独生成 1080p60。
 
 ## MCP 与 Skill
 
@@ -43,15 +58,15 @@
 }
 ~~~
 
-将 [manim-teacher 技能目录](skills/manim-teacher) 复制到客户端识别的技能目录中。客户端还须能写入同一工程的 examples 目录。示例请求为 `build_video({"project":"ip","speaker":"zf_001"})`。默认外置，显式传 `subtitles: true` 兼容旧版烧录参数。可用 `get_status` 读取 job_id 对应的记录。
+将 [manim-teacher 技能目录](skills/manim-teacher) 复制到客户端识别的技能目录中。客户端还须能写入同一工程的 examples 目录。示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。默认外置，显式传 `subtitles: true` 兼容旧版烧录参数。可用 `get_status` 读取 job_id 对应的记录。
 
 仅运行可信的场景脚本。构建会在本机执行 Python。新课复制 [示例](examples/ip) 到 examples 下独立子目录。只改本机渲染路径时在 examples/config.local.json 填写 python 和 tex_bin，避免提交个人路径。运行期间保留 jobs 中的逐句音频和诊断信息。
 
 ## 语音与同步
 
-默认 [Kokoro 1.1 中文](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 女声 zf_001，可切换男声 zm_010。[ONNX 权重及音色文件](https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX) 由安装脚本按固定版本下载，仓库不分发权重。中文发音使用 [Misaki](https://github.com/hexgrad/misaki)。模型、依赖及字体各自适用上游许可。
+启用配音后默认 [Kokoro 1.1 中文](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 女声 zf_001，可切换男声 zm_010。[ONNX 权重及音色文件](https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX) 由安装脚本按固定版本下载，仓库不分发权重。中文发音使用 [Misaki](https://github.com/hexgrad/misaki)。模型、依赖及字体各自适用上游许可。
 
-当前语音按模型给出的发音单元时长定位书签。首版标记须落在中文词首，数字在 spoken_text 中写出读法，支持 IP、MAC、TCP。多音字与实际词首仍需试听验证。预览和正式版分别取整到帧。完整渲染缓存、异步队列、图形管理中心与扩展包下载仍在规划中。
+当前语音按模型给出的发音单元时长定位书签。首版标记须落在中文词首，数字在 spoken_text 中写出读法，支持 IP、MAC、TCP。多音字与实际词首仍需试听验证。预览和正式版分别取整到帧。完整渲染缓存、异步队列与学科扩展包下载仍在规划中。
 
 ## 设计与开发
 

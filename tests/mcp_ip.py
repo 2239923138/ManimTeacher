@@ -19,6 +19,12 @@ async def main():
         await client.initialize()
         tools = await client.list_tools()
         print([t.name for t in tools.tools])
+        prefs = await client.call_tool("get_preferences", {})
+        assert not prefs.isError
+        print(prefs.content[0].text)
+        if json.loads(prefs.content[0].text)["voice"] == "ask":
+            choice = await client.call_tool("build_video", {"project": "ip"})
+            assert json.loads(choice.content[0].text)["state"] == "needs_input"
         res = await client.call_tool("build_video", {"project": "ip", "voice": True})
         print(
             ascii(res.content[0].text)

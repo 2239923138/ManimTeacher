@@ -43,6 +43,44 @@ def prepare(download=False):
         part.replace(path)
 
 
+def remove():
+    """Only remove known, unmodified files belonging to this model."""
+    if ROOT.resolve() != ROOT.absolute():
+        raise ValueError("Model directory is redirected")
+    paths = []
+    for remote, sha in FILES.items():
+        path = ROOT / Path(remote).name
+        if path.is_symlink() or digest(path) != sha:
+            raise ValueError(f"Modified model file: {path.name}")
+        paths.append(path)
+    for path in paths:
+        path.unlink()
+
+
 if __name__ == "__main__":
+    import importlib.util
+    import subprocess
+    import sys
+
+    if sys.argv[1:] == ["--remove"]:
+        remove()
+        raise SystemExit()
+
+    if "--with-runtime" in sys.argv and any(
+        importlib.util.find_spec(m) is None
+        for m in ("misaki", "onnxruntime", "pypinyin")
+    ):
+        subprocess.run(
+            [
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                sys.executable,
+                "-r",
+                str(ROOT.parents[1] / "requirements-voice.txt"),
+            ],
+            check=True,
+        )
     prepare(True)
     print("Verified Kokoro v1.1-zh, zf_001 and zm_010")

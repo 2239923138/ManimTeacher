@@ -7,7 +7,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from . import audio, subtitles, timing
+from . import audio, preferences, progress, subtitles, timing
 
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = ROOT / "jobs"
@@ -26,7 +26,8 @@ def write(path, data):
 def get_status(job_id):
     if not re.fullmatch("[0-9a-f]{32}", job_id):
         raise ValueError("Invalid job ID")
-    return read(JOBS / job_id / "status.json")
+    folder = JOBS / job_id
+    return progress.details(folder, read(folder / "status.json"))
 
 
 def build_video(
@@ -37,6 +38,7 @@ def build_video(
     mock=False,
     engine=None,
     speaker=None,
+    show_progress=False,
 ):
     job = uuid.uuid4().hex
     folder = JOBS / job
@@ -68,6 +70,11 @@ def build_video(
     lock = None
     try:
         stage("validating")
+        if show_progress:
+            try:
+                preferences.launch(job)
+            except OSError as error:
+                state["warnings"].append(f"Progress window unavailable: {error}")
         base = ROOT / "examples"
         cfg = read(base / "config.json")
         if (base / "config.local.json").exists():
@@ -123,7 +130,9 @@ def build_video(
         opts["speaker"] = speaker or (
             "Microsoft Huihui Desktop" if mode == "windows" else opts["speaker"]
         )
-        stage("voicing")
+        if mode == "kokoro":
+            progress.report(folder, "voicing", 0, len(plan))
+        stage("reading" if mode == "silent" else "voicing")
         if mode == "kokoro":
             write(
                 folder / "voice_request.json", dict(plan=plan, options=opts, ffmpeg=ff)
@@ -147,9 +156,10 @@ def build_video(
             if spoken and not any(c["anchors"] for c in plan.values())
             else sync,
         )
-        if not spoken:
+        if mode == "mock":
             state["warnings"].append("No spoken audio. Markers estimated.")
         write(folder / "plan.json", dict(plan=plan, fps=fps))
+        progress.report(folder, "rendering", 0, len(plan))
         stage("rendering")
         env = os.environ.copy()
         env.update(

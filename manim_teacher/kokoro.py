@@ -104,6 +104,9 @@ def synthesize(plan, options, folder, cache, ffmpeg, run):
     hits = []
     cache.mkdir(exist_ok=True, parents=True)
     for i, c in enumerate(plan.values()):
+        from .progress import report
+
+        report(folder, "voicing", i, len(plan))
         ids, indices = encode(c, zh, vocab)
         key = hashlib.sha256(
             json.dumps(
@@ -175,6 +178,7 @@ def synthesize(plan, options, folder, cache, ffmpeg, run):
             )
     for c in plan.values():
         tighten(c, folder)
+    report(folder, "voicing", len(plan), len(plan))
     return hits
 
 

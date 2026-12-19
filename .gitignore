@@ -16,3 +16,5 @@ build/
 *.wav
 *.mp4
 AGENTS.md
+resources/installed/
+/ManimTeacher.lnk

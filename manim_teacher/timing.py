@@ -22,6 +22,37 @@ def duration_frames(cue, fps, action):
     return max(action, voice, ceil(cue.get("min_duration", 0) * fps))
 
 
+def auto_captions(display, spoken, marks):
+    """Plan clause boundaries without cutting the waveform. Actual times come from the renderer."""
+    one = [{"from": "$start", "text": display}]
+    boundaries = r"(?<=[。！？；，])(?=[\u4e00-\u9fff])"
+    segments = re.split(boundaries, display)
+    words = re.split(boundaries, spoken)
+    if len(segments) != len(words) or len(display) <= 16:
+        return one
+    parts = []
+    offset = 0
+    key = "$start"
+    text = ""
+    for i, (chunk, pronunciation) in enumerate(zip(segments, words)):
+        if (
+            text
+            and len(text) >= 5
+            and (len(text) + len(chunk) > 23 or text[-1] in "。！？；")
+        ):
+            parts.append({"from": key, "text": text})
+            text = ""
+            key = next((k for k, v in marks.items() if v == offset), None)
+            if key is None:
+                key = f"_subtitle{i}"
+                while key in marks:
+                    key += "_"
+                marks[key] = offset
+        text += chunk
+        offset += len(pronunciation)
+    return [*parts, {"from": key, "text": text}]
+
+
 def prepare(data, opts):
     if data["schema_version"] not in (1, 2) or not data["scene"].isidentifier():
         raise ValueError("Invalid version or scene")
@@ -54,7 +85,10 @@ def prepare(data, opts):
             ):
                 raise ValueError(f"{key}: ambiguous or invalid marker {name}")
             marks[name] = matches[i - 1]
-        captions = c.get("captions", [{"from": "$start", "text": display}])
+        captions = c.get("captions")
+        if captions is None:
+            captions = auto_captions(display, spoken, marks)
+            marks = dict(sorted(marks.items(), key=lambda pair: pair[1]))
         bounds = ["$start", *marks]
         prev = -1
         for part in captions:
