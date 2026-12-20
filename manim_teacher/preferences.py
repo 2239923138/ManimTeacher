@@ -14,6 +14,7 @@ OPTIONS = {
     "voice": {"ask": "每次询问", "off": "仅字幕", "on": "字幕和配音"},
     "subtitles": {"external": "外挂 ASS", "burn": "烧录到视频"},
     "progress": {True: "显示", False: "不显示"},
+    "keep_preview": {True: "保留预览", False: "删除预览"},
     "speaker": {"zf_001": "女声  001", "zm_010": "男声  010"},
 }
 DEFAULTS = {k: next(iter(v)) for k, v in OPTIONS.items()}

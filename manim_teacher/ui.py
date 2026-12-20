@@ -97,6 +97,11 @@ class Controller(QObject):
         return self.draft
 
     @Property(bool, notify=changed)
+    def keepPreview(self):
+        # The confirmation and the worker both use the saved choice, never a draft.
+        return self.saved.get("keep_preview", True)
+
+    @Property(bool, notify=changed)
     def dirty(self):
         return self.saved != self.draft
 
@@ -270,7 +275,6 @@ class Controller(QObject):
             self.message.emit("列表已变化，请重新选择")
             self.refreshVideos()
             return
-        # Snapshot the selection. Removing a final can reveal a hidden preview.
         self.pending_removals = [by_id[job] for job in reversed(keys)]
         self.removed_count = 0
         self.remove_errors = []
@@ -323,6 +327,8 @@ class Controller(QObject):
             module, args = "manim_teacher.preview", [key, "--controlled"]
         elif key.startswith("final-"):
             module, args = "manim_teacher.videos", [key[6:]]
+            if not self.keepPreview:
+                args.append("--delete-preview")
         elif key == "clear-cache":
             module, args = "manim_teacher.assets", ["--clean"]
         elif key == "model":
@@ -368,7 +374,10 @@ class Controller(QObject):
         if self.process and self.process.poll() is not None:
             if self.process.stdin:
                 self.process.stdin.close()
-            if self.process.returncode and self.work != "stopping":
+            if self.work.startswith("final-") and self.process.returncode == videos.CLEANUP_FAILED:
+                self.message.emit("成品已保存，预览未完全清理。详情见 jobs/settings.log")
+                self.refreshVideos()
+            elif self.process.returncode and self.work != "stopping":
                 self.message.emit("操作失败，请检查 jobs/settings.log")
             elif self.work.startswith("final-"):
                 self.message.emit("成品已保存 · 1080p 60 帧")

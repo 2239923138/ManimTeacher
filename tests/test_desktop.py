@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
@@ -87,8 +88,11 @@ def test_settings(app, tmp_path, monkeypatch, catalog):
         and find(window.contentItem(), "voice").property("currentIndex") == 0
     )
     choose("progress", 1)
+    choose("keep_preview", 1)
+    assert ctrl.keepPreview and not ctrl.values["keep_preview"]
     click("save")
     assert not ctrl.dirty and preferences.load()["progress"] is False
+    assert not ctrl.keepPreview and preferences.load()["keep_preview"] is False
     click("nav2")
     QTest.qWait(240)
     assert find(window.contentItem(), "pack_geometry") is None
@@ -300,6 +304,7 @@ def test_video_titles(tmp_path, monkeypatch):
 
 
 def test_video_library(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(preferences, "FILE", tmp_path / "prefs.json")
     root = tmp_path / "output"
     monkeypatch.setattr(videos, "root", lambda: root)
     dest = root / "lesson" / "preview"
@@ -335,6 +340,25 @@ def test_video_library(app, tmp_path, monkeypatch):
     click("videoFilter")
     click("videoFilter_1")
     click("produce_" + new)
+    QTest.qWait(180)
+    title = find(window.contentItem(), "finalTitle")
+    date = find(window.contentItem(), "previewDate")
+    assert title.property("text") == "勾股定理"
+    assert date.y() >= title.y() + title.height() and not date.property("truncated")
+    assert "保留" in find(window.contentItem(), "previewPolicy").property("text")
+    click("cancelFinal")
+    assert not actions
+    ctrl.choose("keep_preview", False)
+    ctrl.save()
+    long_title = "ARP 如何找到下一跳的 MAC 地址" + "以及路由器如何继续转发数据包"
+    ui.pipeline.write(dest / new / "manifest.json", dict(data, title=long_title))
+    ctrl.refreshVideos()
+    QTest.qWait(80)
+    click("produce_" + new)
+    QTest.qWait(180)
+    assert title.property("lineCount") >= 2 and not title.property("truncated")
+    assert date.y() >= title.y() + title.height() and not date.property("truncated")
+    assert "回收站" in find(window.contentItem(), "previewPolicy").property("text")
     click("startFinal")
     assert actions == ["final-" + new]
     assert not find(window.contentItem(), "select_" + new).isVisible()
@@ -472,6 +496,34 @@ def test_cache_scope(tmp_path):
     assert not wav.exists() and len(list(cache.glob("*/keep"))) == 3
 
 
+def test_final_worker_policy(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(preferences, "FILE", tmp_path / "prefs.json")
+    ui.pipeline.write(preferences.FILE, {"voice": "off"})
+    monkeypatch.setattr(ui.pipeline, "JOBS", tmp_path / "jobs")
+    process = Mock(stdin=None, returncode=0)
+    spawn = Mock(return_value=process)
+    monkeypatch.setattr(ui, "spawn", spawn)
+    ctrl = ui.Controller()
+    monkeypatch.setattr(ctrl, "scan", Mock())
+    refresh = Mock()
+    monkeypatch.setattr(ctrl, "refreshVideos", refresh)
+    messages = []
+    ctrl.message.connect(messages.append)
+    job = "a" * 32
+    ctrl.movies = [dict(job=job, quality="preview")]
+    ctrl.choose("keep_preview", False)
+    ctrl.video(job, "produce")
+    assert spawn.call_args.args == ("manim_teacher.videos", [job])
+    ctrl.poll()
+    assert ctrl.save()
+    ctrl.video(job, "produce")
+    assert spawn.call_args.args == ("manim_teacher.videos", [job, "--delete-preview"])
+    process.returncode = videos.CLEANUP_FAILED
+    ctrl.poll()
+    assert refresh.call_count == 2 and "成品已保存，预览未完全清理" in messages[-1]
+    ctrl.cleanup()
+
+
 def test_produce(tmp_path, monkeypatch):
     monkeypatch.setattr(videos, "root", lambda: tmp_path)
     job = "a" * 32
@@ -489,6 +541,66 @@ def test_produce(tmp_path, monkeypatch):
     (dest / "final.mp4").touch()
     ui.pipeline.write(dest / "manifest.json", dict(job_id=dest.name, project="topic",
         quality="final", state="succeeded", preview_job=job))
-    assert [r["quality"] for r in videos.catalog()] == ["final"]
-    with pytest.raises(ValueError):
-        videos.produce(job)
+    assert sorted(r["quality"] for r in videos.catalog()) == ["final", "preview"]
+    assert videos.produce(job)["preview_job"] == job
+
+
+@pytest.mark.parametrize("case", ["keep", "delete", "failed", "occupied", "mismatch", "extra"])
+def test_final_preview_policy(tmp_path, monkeypatch, case):
+    root = tmp_path / "output"
+    monkeypatch.setattr(videos, "root", lambda: root)
+    monkeypatch.setattr(ui.pipeline, "JOBS", tmp_path / "jobs")
+    job, other, final = "a" * 32, "b" * 32, "c" * 32
+    previews = root / "topic/preview"
+    latest = previews / "latest.json"
+    for key in (other, job):
+        src = previews / key
+        src.mkdir(parents=True)
+        (src / "final.mp4").touch()
+        data = dict(job_id=key, project="topic", quality="preview", state="succeeded",
+                    mode="kokoro", burn_in=False)
+        ui.pipeline.write(src / "manifest.json", data)
+        ui.pipeline.write(latest, data)
+    work = ui.pipeline.JOBS / job
+    media = work / "media"
+    partial = media / "videos/scene/480p15/partial_movie_files/Demo"
+    partial.mkdir(parents=True)
+    (partial / "uncached_00001.mp4").touch()
+    ui.pipeline.write(work / "status.json", data)
+    ui.pipeline.write(work / "plan.json", {"plan": {"intro": {"audio": "0.wav"}}})
+    for name in ("0.wav", "0.f32", "notes.txt"):
+        (work / name).touch()
+    if case == "extra":
+        (media / "custom.txt").touch()
+    dest = root / "topic/final" / final
+
+    def build(project, **opts):
+        assert src.exists() and opts["preview_job"] == job
+        if case == "failed":
+            return dict(state="failed")
+        dest.mkdir(parents=True)
+        (dest / "final.mp4").write_bytes(b"video")
+        result = dict(job_id=final, project=project, quality="final", state="succeeded",
+                      preview_job=other if case == "mismatch" else job)
+        ui.pipeline.write(dest / "manifest.json", result)
+        return result
+
+    def recycle(path):
+        if case == "occupied":
+            raise PermissionError("busy")
+        path.rename(tmp_path / path.name)
+
+    monkeypatch.setattr(ui.pipeline, "build_video", build)
+    monkeypatch.setattr(videos, "recycle", recycle)
+    result = videos.produce(job, delete_preview=case != "keep")
+    assert ("preview_cleanup_error" in result) == (case in ("occupied", "mismatch", "extra"))
+    assert (dest / "final.mp4").exists() == (case != "failed")
+    assert (previews / other).is_dir() and (work / "status.json").exists()
+    assert (work / "notes.txt").exists()
+    assert ui.pipeline.read(latest)["job_id"] == (other if case == "delete" else job)
+    for path in (src, media, work / "0.wav", work / "0.f32"):
+        assert path.exists() == (case != "delete")
+    assert {r["job"] for r in videos.catalog()} == (
+        {other, job} if case == "failed" else {final, other} if case == "delete"
+        else {final, other, job}
+    )

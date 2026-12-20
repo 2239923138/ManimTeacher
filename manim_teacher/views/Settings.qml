@@ -5,7 +5,7 @@ Shell {
     id: win
     title: "ManimTeacher · 管理中心"
     readonly property var pages: ["视频管理", "用户偏好", "资源包", "语音", "关于"]
-    readonly property var notes: ["按生成时间排列，每次制作保留一个独立版本。", "设置制作时的默认选项。对话中的临时要求优先。", "查看已安装的资源，右键单击资源可管理本地文件。", "展开语音包，试听并选择默认音色。", "查看应用信息和本地存储空间。"]
+    readonly property var notes: ["按生成时间排列，最新版本在前。", "设置制作时的默认选项。对话中的临时要求优先。", "查看已安装的资源，右键单击资源可管理本地文件。", "展开语音包，试听并选择默认音色。", "查看应用信息和本地存储空间。"]
     property int pageIndex: 0
     property bool leaving: false
     property int navWidth: surface.width < 910 ? 185 : 222
@@ -252,13 +252,19 @@ Shell {
         id: defaults
         Column {
             Repeater {
-                model: [["teaching", "讲解准备", "根据你的基础补充讲解，最多提问两轮。", [["adaptive", "按需提问"], ["direct", "直接制作"], ["script", "只写文案"]]], ["voice", "讲解配音", "选择是否为视频生成中文配音。", [["ask", "每次询问"], ["off", "仅字幕"], ["on", "字幕和配音"]]], ["subtitles", "字幕形式", "外挂字幕可在播放器中单独开关。", [["external", "外挂 ASS"], ["burn", "烧录到视频"]]], ["progress", "制作进度窗", "显示当前制作阶段，任务完成后自动关闭。", [[true, "显示"], [false, "不显示"]]]]
+                model: [
+                    ["teaching", "讲解准备", "根据你的基础补充讲解，最多提问两轮。", [["adaptive", "按需提问"], ["direct", "直接制作"], ["script", "只写文案"]]],
+                    ["voice", "讲解配音", "选择是否为视频生成中文配音。", [["ask", "每次询问"], ["off", "仅字幕"], ["on", "字幕和配音"]]],
+                    ["subtitles", "字幕形式", "外挂字幕可在播放器中单独开关。", [["external", "外挂 ASS"], ["burn", "烧录到视频"]]],
+                    ["progress", "制作进度窗", "显示当前制作阶段，任务完成后自动关闭。", [[true, "显示"], [false, "不显示"]]],
+                    ["keep_preview", "成品制作成功后", "删除时，预览和中间文件会移入回收站。", [[true, "保留预览"], [false, "删除预览"]]]
+                ]
                 Column {
                     required property int index
                     required property var modelData
                     width: parent.width
                     Sheet {
-                        visible: parent.index % 2 === 0
+                        visible: parent.index === 0 || parent.index === 2
                         width: parent.width
                         height: parent.index === 0 ? 44 : 68
                         Type {
@@ -271,6 +277,7 @@ Shell {
                     }
                     Choice {
                         width: parent.width
+                        height: 72
                         spec: parent.modelData
                         backend: win.backend
                     }

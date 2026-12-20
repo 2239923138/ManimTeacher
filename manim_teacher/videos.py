@@ -7,6 +7,8 @@ from PySide6.QtCore import QFile
 
 from . import pipeline
 
+CLEANUP_FAILED = 3
+
 
 def root():
     base = pipeline.ROOT / "examples"
@@ -78,7 +80,6 @@ def catalog():
                     files.extend(compat.iterdir())
                 size = sum(f.stat().st_size for f in files if not redirected(f) and f.is_file())
                 rows.append((stamp, dict(
-                    preview=data.get("preview_job") if quality == "final" else None,
                     title=title or pipeline.lesson_title(data) or project.name,
                     project=project.name, job=folder.name, quality=quality,
                     date=datetime.fromtimestamp(stamp / 1e9).strftime("%Y-%m-%d  %H:%M:%S"),
@@ -86,10 +87,8 @@ def catalog():
                     sound="测试音" if data.get("mode") == "mock" else
                           "有配音" if data.get("voice_used") else "无配音",
                 )))
-    # A final supersedes just the selected preview. Keep its files for recovery.
-    promoted = {(r["project"], r["preview"]) for _, r in rows if isinstance(r["preview"], str)}
     rows.sort(key=lambda pair: pair[0], reverse=True)
-    return [r for _, r in rows if r["quality"] == "final" or (r["project"], r["job"]) not in promoted]
+    return [r for _, r in rows]
 
 
 def locate(row):
@@ -98,8 +97,8 @@ def locate(row):
     return folder
 
 
-def recycle(folder):
-    if not QFile(str(folder)).moveToTrash():
+def recycle(path):
+    if not QFile(str(path)).moveToTrash():
         raise OSError("移入回收站失败，请检查文件占用和磁盘设置")
 
 
@@ -144,24 +143,94 @@ def remove(row):
         guard.rmdir()
 
 
-def produce(job):
+def preview_intermediates(row):
+    """Only collect generated media from the matching, completed preview job."""
+    folder = pipeline.JOBS / row["job"]
+    if not folder.exists():
+        return []
+    status = folder / "status.json"
+    if any(redirected(p) for p in (pipeline.JOBS, folder, status)):
+        raise ValueError("预览记录路径异常")
+    data = pipeline.read(status)
+    if not isinstance(data, dict) or any(data.get(k) != v for k, v in (
+        ("job_id", row["job"]), ("project", row["project"]),
+        ("quality", "preview"), ("state", "succeeded"),
+    )):
+        raise ValueError("预览记录不匹配")
+    files = []
+    media = folder / "media"
+    if redirected(media):
+        raise ValueError("预览渲染路径异常")
+    if media.is_dir():
+        for path in media.rglob("*"):
+            if redirected(path) or (not path.is_dir() and not re.fullmatch(
+                r"(?:Tex|texts)/[0-9a-f]{16}\.(?:tex|svg)|"
+                r"videos/scene/480p15/partial_movie_files/[^/]+/"
+                r"(?:uncached_\d+\.mp4|partial_movie_file_list\.txt)",
+                path.relative_to(media).as_posix(),
+            )):
+                raise ValueError("预览渲染目录中有额外文件")
+        files.append(media)
+    mode = data.get("mode")
+    if mode in ("windows", "kokoro", "mock"):
+        plan_path = folder / "plan.json"
+        if redirected(plan_path):
+            raise ValueError("预览配音路径异常")
+        plan = pipeline.read(plan_path)["plan"]
+        for i, cue in enumerate(plan.values()):
+            if cue.get("audio") != f"{i}.wav":
+                continue
+            names = [f"{i}.wav"]
+            if mode == "kokoro":
+                names.append(f"{i}.f32")
+            elif mode == "windows":
+                names.append(f"native{i}.wav")
+            for name in names:
+                path = folder / name
+                if path.is_file() and not redirected(path):
+                    files.append(path)
+    return files
+
+
+def produce(job, *, delete_preview=False):
     row = next((r for r in catalog() if r["job"] == job and r["quality"] == "preview"), None)
     if not row:
-        raise ValueError("预览已不存在或已有成品")
+        raise ValueError("预览已不存在")
     data = inspect(locate(row))
     mode = data["mode"]
     if mode not in ("windows", "kokoro", "silent", "mock"):
         raise ValueError("无法识别配音设置")
-    return pipeline.build_video(
+    result = pipeline.build_video(
         row["project"], quality="final", voice=mode in ("windows", "kokoro"),
         engine=mode, mock=mode == "mock", speaker=data.get("speaker"),
         burn=data["burn_in"], show_progress=True, preview_job=job,
     )
+    if delete_preview and result["state"] == "succeeded":
+        try:
+            final = root() / row["project"] / "final" / result["job_id"]
+            if inspect(final).get("preview_job") != job or not (final / "final.mp4").stat().st_size:
+                raise ValueError("成品与预览不匹配")
+            files = preview_intermediates(row)
+            remove(row)
+            for path in files:
+                recycle(path)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            # Publishing succeeded even if a file is locked or cannot be recycled.
+            result["preview_cleanup_error"] = str(exc)
+    return result
 
 
 if __name__ == "__main__":
+    import argparse
     import sys
 
-    result = produce(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("job")
+    parser.add_argument("--delete-preview", action="store_true")
+    args = parser.parse_args()
+    result = produce(args.job, delete_preview=args.delete_preview)
     if result["state"] != "succeeded":
         raise SystemExit(result.get("error", "Render failed"))
+    if "preview_cleanup_error" in result:
+        print(result["preview_cleanup_error"], file=sys.stderr)
+        raise SystemExit(CLEANUP_FAILED)

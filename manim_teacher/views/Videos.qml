@@ -198,23 +198,98 @@ Column {
     }
     SoftDialog {
         id: produce
-        title: "制作成品 · 1080p 60 帧"
-        contentItem: Column {
-            spacing: 14
+        title: "制作成品"
+        width: 426
+        enter: Transition {
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150 }
+            NumberAnimation {
+                property: "scale"
+                from: 0.92
+                to: 1
+                duration: 240
+                easing.type: Easing.OutBack
+                easing.overshoot: 0.9
+            }
+        }
+        header: Item {
+            implicitHeight: 46
             Type {
-                width: 440
+                x: 21
+                anchors.bottom: parent.bottom
+                text: produce.title
                 strong: true
-                text: (library.selected.title || "") + "  ·  " + (library.selected.date || "")
+                size: 19
+            }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 21
+                anchors.bottom: parent.bottom
+                width: formatLabel.implicitWidth + 20
+                height: 26
+                radius: 5
+                color: "#e6effb"
+                Type {
+                    id: formatLabel
+                    anchors.centerIn: parent
+                    text: "1080p · 60 帧/秒"
+                    size: 14
+                    strong: true
+                    color: "#38659a"
+                }
+            }
+        }
+        contentItem: Column {
+            spacing: 16
+            Column {
+                width: parent.width
+                spacing: 5
+                Type {
+                    objectName: "finalTitle"
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    strong: true
+                    size: 17
+                    text: library.selected.title || ""
+                }
+                Type {
+                    objectName: "previewDate"
+                    width: parent.width
+                    size: 14
+                    color: "#60797a"
+                    text: "预览时间   " + (library.selected.date || "")
+                }
             }
             Type {
-                width: 440
+                width: parent.width
+                size: 15
+                color: "#52696c"
                 wrapMode: Text.Wrap
-                text: "使用当前工程的代码、讲稿和素材，沿用该预览的配音和字幕设置。若工程有修改，成品会包含这些变化。"
+                text: "使用最新工程，沿用预览的配音和字幕设置。"
+            }
+            Rectangle {
+                width: parent.width
+                height: policy.implicitHeight + 20
+                radius: 6
+                color: library.backend.keepPreview ? "#e6f4ef" : "#fff1e4"
+                Type {
+                    id: policy
+                    objectName: "previewPolicy"
+                    anchors.centerIn: parent
+                    width: parent.width - 24
+                    size: 15
+                    strong: true
+                    wrapMode: Text.Wrap
+                    color: library.backend.keepPreview ? "#18695e" : "#924614"
+                    text: library.backend.keepPreview
+                        ? "制作成功后，预览和成品都会保留。"
+                        : "制作成功后，将此预览和中间文件移入回收站。"
+                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 10
-                ActionButton { text: "取消"; onClicked: produce.close() }
+                ActionButton { objectName: "cancelFinal"; text: "取消"; onClicked: produce.close() }
                 ActionButton {
                     objectName: "startFinal"
                     primary: true
