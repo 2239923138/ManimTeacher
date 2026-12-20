@@ -1,0 +1,90 @@
+# 强调与时间轴
+
+## 让观众来得及看
+
+**需要读、算、比较时，让强调留在画面上。** 短暂的闪光适合表示“刚收到一个包”。若要读包里的字段，画完整的框，解释结束才撤掉。默认 `Circumscribe` 和 `ShowPassingFlash` 都会扫过后消失，后接 `wait` 只能等到没有框的画面。
+
+| 时刻 | 写法 | 判断依据 |
+|---|---|---|
+| 建立 | `Create(SurroundingRectangle(...))`，也可用圆或下划线 | 先让目标可见。绘制约 0.6～1 秒，范围大时给更多时间 |
+| 保持 | 保留同一对象，让 `narrate` 补足本段，或等下一个书签 | 完整形状形成后，简单目标可先试留 1.5～3 秒。地址、公式和多项比较要覆盖读完、定位和思考的过程 |
+| 转移 | `Transform(box, next_box)` | 讲到另一个对象时再移动。需要同时对比时可保留两处标记 |
+| 解除 | `FadeOut(box)`，约 0.3～0.5 秒 | 在解释完成后的过渡处解除。若目标会移动，同步移动框，或先撤框 |
+
+这些时间是起点。以讲解和观察任务为准。若解释很短，可把画框放在引导句里，在下一段保留它。不要在同一个短段里连续画框又撤框。不要每句都加固定等待，或靠重复闪烁吸引注意。
+
+## 把动作与话放在同一个时刻
+
+- `narrate` 一开始就执行代码。段内动作结束后，系统会按阅读或语音时长补静帧。字幕分段不会自动推迟动作。讲到第二个对象才转移时，在对应的 `self.play` 前写 `cue.wait_until("标记名")`。
+- 句内有多个观察任务时，先按意义切字幕。每个 `captions[].text` 原样拼接等于显示稿。首条 `from` 是 `$start`，后面按顺序使用书签。标记词要在 `spoken_text`（省略时为 `text`）中实际出现，重复词指定从 1 开始的 `occurrence`。启用 Kokoro 时锚定中文词首，数字和不支持的缩写写出读法。不要逐字调用 TTS。
+- 无声模式也支持书签，按阅读时长估算。一般省略 `duration`。需要看清复杂推导时局部用 `min_duration`。提问后用 `pause_after` 留思考时间，这时图形保留、该段字幕已经结束。若必须继续看题，将必要条件留在板书中。不要用一串手写秒数代替语义定位。
+- 出现 `ACTION_OVERRUN`，说明先前动作已经越过标记。把准备动作移到前一段，或拆成两个有意义的讲解段。不要把强调压成一闪而过，也不要删掉关键书签来绕过报错。
+
+## 可运行示例：先判断，再对齐
+
+两条线段左右错开。依次引导观察，移动同一个框，停下来让学生预测。下一段才平移线段，学生从两个端点同时重合看出等长。代码与 JSON 分别放在同一工程的 `scene.py` 和 `narration.json` 中。这个小例子演示时机，具体题目按需选用强调方式。
+
+```python
+from manim import *
+from manim_teacher.scene import TeachingScene
+
+
+class CompareLengths(TeachingScene):
+    def construct(self):
+        self.camera.background_color = BLACK
+        upper = Line([-4, 1.6, 0], [1, 1.6, 0], color=BLUE_B, stroke_width=10)
+        lower = Line([-1, 0, 0], [4, 0, 0], color=GREEN_B, stroke_width=5)
+        self.add(upper, lower)
+        box = SurroundingRectangle(upper, color=YELLOW, buff=0.22)
+        with self.narrate("look") as cue:
+            self.play(Create(box), run_time=0.8)
+            cue.wait_until("lower")
+            self.play(Transform(box, SurroundingRectangle(
+                lower, color=YELLOW, buff=0.22
+            )), run_time=0.65)
+        with self.narrate("ask"):
+            self.play(FadeOut(box), run_time=0.35)
+        with self.narrate("test") as cue:
+            self.play(lower.animate.shift(upper.get_start() - lower.get_start()),
+                      run_time=1.3)
+            cue.wait_until("right")
+            end = Circle(radius=0.25, color=YELLOW).move_to(upper.get_end())
+            self.play(Create(end), run_time=0.7)
+        with self.narrate("answer"):
+            self.play(Indicate(end, scale_factor=1.12), run_time=0.8)
+```
+
+```json
+{
+  "schema_version": 2,
+  "scene": "CompareLengths",
+  "cues": [
+    {
+      "id": "look",
+      "text": "先看上面这条线段的两个端点。再看下面这条，它的位置偏右。",
+      "markers": [{"id": "lower", "spoken": "再看"}],
+      "captions": [
+        {"from": "$start", "text": "先看上面这条线段的两个端点。"},
+        {"from": "lower", "text": "再看下面这条，它的位置偏右。"}
+      ]
+    },
+    {"id": "ask", "text": "下面这条真的更长吗？", "pause_after": 1.2},
+    {
+      "id": "test",
+      "text": "把左端点对齐，线段只平移。注意右端点，也正好重合。",
+      "markers": [{"id": "right", "spoken": "注意"}],
+      "captions": [
+        {"from": "$start", "text": "把左端点对齐，线段只平移。"},
+        {"from": "right", "text": "注意右端点，也正好重合。"}
+      ]
+    },
+    {"id": "answer", "text": "所以两条线段一样长。"}
+  ]
+}
+```
+
+## 用三个反例检查自己的分镜
+
+- 问“哪个正数的平方是二十五”时，问号已经变成 5。把变换移到回答段；若要学生先猜拼图，旋转也要等到预测之后。
+- “类型字段表示 ARP”出现时，框已消失。让画框起点和字幕共用书签，保留框至解释完毕，再移向下一个字段。
+- “路由器拆掉外层帧”出现时，只剩一行总结。恢复原帧，移除外层，留下内层作为下一步查路由的依据。此时增加圈选也无法替代拆帧动作。

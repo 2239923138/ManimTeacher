@@ -1,0 +1,140 @@
+{
+  "schema_version": 2,
+  "scene": "CarpetDiagonal",
+  "cues": [
+    {
+      "id": "carpet",
+      "text": "这是一块长方形地毯，长 4 米，宽 3 米。",
+      "spoken_text": "这是一块长方形地毯，长四米，宽三米。",
+      "markers": [{"id": "size", "spoken": "长四米"}],
+      "captions": [
+        {"from": "$start", "text": "这是一块长方形地毯，"},
+        {"from": "size", "text": "长 4 米，宽 3 米。"}
+      ]
+    },
+    {"id": "across", "text": "从左上角拉一根线到右下角，需要多长？", "pause_after": 1.3},
+    {
+      "id": "legs",
+      "text": "沿这条线切开，取一个直角三角形。夹住直角的两条边，分别记作 a 和 b。",
+      "markers": [{"id": "legs", "spoken": "夹住"}],
+      "captions": [
+        {"from": "$start", "text": "沿这条线切开，取一个直角三角形。"},
+        {"from": "legs", "text": "夹住直角的两条边，分别记作 a 和 b。"}
+      ]
+    },
+    {"id": "opposite", "text": "直角正对的那条边叫斜边，记作 c。"},
+    {
+      "id": "copies",
+      "text": "换成任意一个直角三角形也可以。用四块一模一样的三角形来拼图。",
+      "markers": [{"id": "four", "spoken": "用四块"}],
+      "captions": [
+        {"from": "$start", "text": "换成任意一个直角三角形也可以。"},
+        {"from": "four", "text": "用四块一模一样的三角形来拼图。"}
+      ]
+    },
+    {
+      "id": "frame",
+      "text": "四个直角朝外，每边都是 a 加 b，正好围成大正方形。",
+      "markers": [{"id": "border", "spoken": "正好"}]
+    },
+    {"id": "sides", "text": "中间空出的四条边，全是长为 c 的斜边。"},
+    {"id": "why", "text": "四边一样长，四个角也都是直角吗？", "pause_after": 1.25},
+    {
+      "id": "acute",
+      "text": "直角三角形的两个锐角加起来是 90°。看左图底边，这两个角分居两侧。",
+      "spoken_text": "直角三角形的两个锐角加起来是九十度。看左图底边，这两个角分居两侧。",
+      "markers": [{"id": "pair", "spoken": "看左图"}],
+      "captions": [
+        {"from": "$start", "text": "直角三角形的两个锐角加起来是 90°。"},
+        {"from": "pair", "text": "看左图底边，这两个角分居两侧。"}
+      ]
+    },
+    {
+      "id": "straight",
+      "text": "从平角里减去这两个锐角，还剩 90°。所以中间的四个角都是直角。",
+      "spoken_text": "从平角里减去这两个锐角，还剩九十度。所以中间的四个角都是直角。",
+      "markers": [{"id": "square", "spoken": "所以"}],
+      "captions": [
+        {"from": "$start", "text": "从平角里减去这两个锐角，还剩 90°。"},
+        {"from": "square", "text": "所以中间的四个角都是直角。"}
+      ]
+    },
+    {
+      "id": "area",
+      "text": "中间是个正方形，面积是 c 乘 c，也就是 c 的平方。",
+      "markers": [{"id": "power", "spoken": "也就是"}]
+    },
+    {"id": "twin", "text": "把外框和四块三角形原样复制一份。"},
+    {"id": "predict", "text": "只移动右图里的三角形，不让它们重叠，空白的总面积会变吗？", "pause_after": 1.65},
+    {
+      "id": "slide",
+      "text": "把右上角这块滑到左下角，拼成一个长方形。再把另外两块拼成一个长方形。",
+      "markers": [{"id": "rest", "spoken": "再把"}],
+      "captions": [
+        {"from": "$start", "text": "把右上角这块滑到左下角，拼成一个长方形。"},
+        {"from": "rest", "text": "再把另外两块拼成一个长方形。"}
+      ]
+    },
+    {
+      "id": "invariant",
+      "text": "空白总面积没变。外框一样大，减去的也是同样四块三角形。",
+      "markers": [{"id": "same", "spoken": "外框"}]
+    },
+    {
+      "id": "two",
+      "text": "左上方的正方形边长是 a，面积是 a 的平方。右下方的边长是 b，面积是 b 的平方。",
+      "markers": [{"id": "bluegreen", "spoken": "右下方"}],
+      "captions": [
+        {"from": "$start", "text": "左上方的正方形边长是 a，面积是 a 的平方。"},
+        {"from": "bluegreen", "text": "右下方的边长是 b，面积是 b 的平方。"}
+      ]
+    },
+    {
+      "id": "equal",
+      "text": "左图中金色正方形的面积，恰好等于右图两个正方形的面积之和。",
+      "markers": [{"id": "sum", "spoken": "恰好"}],
+      "captions": [
+        {"from": "$start", "text": "左图中金色正方形的面积，"},
+        {"from": "sum", "text": "恰好等于右图两个正方形的面积之和。"}
+      ],
+      "pause_after": 0.9
+    },
+    {
+      "id": "theorem",
+      "text": "这就是勾股定理。直角三角形中，斜边的平方等于两条直角边的平方和。",
+      "markers": [{"id": "rule", "spoken": "直角三角形"}],
+      "captions": [
+        {"from": "$start", "text": "这就是勾股定理。"},
+        {"from": "rule", "text": "直角三角形中，斜边的平方等于两条直角边的平方和。"}
+      ]
+    },
+    {
+      "id": "back",
+      "text": "回到这块地毯。把两条直角边的长度 4 和 3 代进去。",
+      "spoken_text": "回到这块地毯。把两条直角边的长度四和三代进去。",
+      "markers": [{"id": "insert", "spoken": "把两条"}],
+      "captions": [
+        {"from": "$start", "text": "回到这块地毯。"},
+        {"from": "insert", "text": "把两条直角边的长度 4 和 3 代进去。"}
+      ]
+    },
+    {
+      "id": "squared",
+      "text": "16 加 9 等于 25，算出来的是斜边的平方。",
+      "spoken_text": "十六加九等于二十五，算出来的是斜边的平方。",
+      "markers": [{"id": "power", "spoken": "算出来"}]
+    },
+    {"id": "root", "text": "长度是正数，哪个正数的平方等于 25？", "spoken_text": "长度是正数，哪个正数的平方等于二十五？", "pause_after": 1.8},
+    {
+      "id": "five",
+      "text": "5 乘 5 正好是 25。所以这根线需要 5 米长。",
+      "spoken_text": "五乘五正好是二十五。所以这根线需要五米长。",
+      "markers": [{"id": "return", "spoken": "所以"}],
+      "captions": [
+        {"from": "$start", "text": "5 乘 5 正好是 25。"},
+        {"from": "return", "text": "所以这根线需要 5 米长。"}
+      ],
+      "pause_after": 1.3
+    }
+  ]
+}

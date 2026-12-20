@@ -4,7 +4,9 @@
 
 ## 当前实现与设计修订
 
-继续开发前参阅[当前进度与中文 TTS 测试交接](docs/07-progress.md)。管理中心的本轮改版已完成，下一轮优先验证中文连续讲解的听感、速度和显存占用。
+继续开发前参阅[开发进度与验证记录](docs/07-progress.md)。管理中心改版和本轮教学动画 Skill 优化已完成。中文 TTS 对比暂缓。
+
+创作规则维护在 [SKILL.md](skills/manim-teacher/SKILL.md) 和同目录的 [references](skills/manim-teacher/references) 中。修改创作流程时，可用 [勾股定理](examples/pythagoras_v2) 检查几何推导、先问后答和持续强调，用 [IP 第一跳](examples/ip) 检查地址来源与书签同步。构建服务只执行已有场景。评估 Skill 改动时应另建工程，用相同题目和渲染设置重新创作，保留原版供对照。
 
 默认由 Agent 先确认是否配音。启用配音时使用 Kokoro 中文 1.1 与模型音素时长，Windows Huihui 仅作为对照。默认提供同名外挂 ASS，保留 SRT 与可选烧录。Qt Quick 管理中心默认打开视频管理，另有用户偏好、资源包、语音与关于，支持从 GitHub 获取固定版本的 SVG 示例和 list_resources 查询。MCP 制作进度窗按偏好弹出，管理中心「制作成品」始终请求置顶进度窗。版本关联、回收站删除和缓存清理规则见[管理中心 UI](docs/06-packages.md#4-管理中心-ui)。发布目标包括便捷安装的 MCP 和 Skill。
 

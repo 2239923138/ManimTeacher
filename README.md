@@ -2,9 +2,14 @@
 
 用一份 Manim 场景和一份中文讲稿制作教学动画。程序在本地合成配音，根据发音时长安排关键动作，再从实际渲染帧生成外置字幕。CLI 与 MCP 使用同一条流程。
 
-当前为 Windows 原型。示例只讲跨网段通信的第一跳。可仅生成动画和字幕，也可使用离线中文语音。
+当前为 Windows 原型。可仅生成动画和字幕，也可使用离线中文语音。仓库提供两个可直接制作的示例。
 
-[开发进度与中文 TTS 测试交接](docs/07-progress.md) 汇总当前功能、已验证的结果和下一轮音色对比步骤。
+| 示例 | 适合观察的动画 |
+|---|---|
+| [跨网段通信的第一跳](examples/ip) | 保留终点 IP，把网关接口的 MAC 复制到帧里 |
+| [勾股定理](examples/pythagoras_v2) | 平移四块全等三角形，对比空白面积，再从图形得到公式 |
+
+[开发进度与验证记录](docs/07-progress.md) 汇总当前功能、Skill 创作规则和预览验证结果。
 
 ## 桌面管理中心
 
@@ -27,6 +32,12 @@ MCP 默认弹出置顶进度窗，单次可传 show_progress=false，CLI 可加 
 ~~~powershell
 .\setup.cmd
 .runtime\Scripts\python.exe -m manim_teacher build ip
+~~~
+
+也可以直接制作无配音、外挂字幕的勾股定理预览。运行后在 `output/pythagoras_v2/preview/latest.json` 查看文件路径。
+
+~~~powershell
+.runtime\Scripts\python.exe -m manim_teacher build pythagoras_v2 --mode silent --no-burn
 ~~~
 
 安装脚本创建本地 Python 3.12 环境，默认无需语音模型。需要配音时在语音页下载安装或执行 `.\setup.cmd --voice`，将额外安装语音依赖并下载校验约 340 MB 的模型与两种音色。语音推理走 CPU，制作时不上传讲稿。
@@ -59,7 +70,11 @@ MCP 默认弹出置顶进度窗，单次可传 show_progress=false，CLI 可加 
 }
 ~~~
 
-将 [manim-teacher 技能目录](skills/manim-teacher) 复制到客户端识别的技能目录中。客户端还须能写入同一工程的 examples 目录。示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。默认外置，显式传 `subtitles: true` 兼容旧版烧录参数。可用 `get_status` 读取 job_id 对应的记录。
+安装或升级时，完整复制 [manim-teacher 技能目录](skills/manim-teacher) 到客户端识别的技能目录中，保留 `SKILL.md` 与 `references/` 的相对位置。如果旧版附有本机工程路径，更新后保留该配置。客户端还须能写入同一工程的 examples 目录。
+
+创作新课时，Skill 根据[分镜与动作示例](skills/manim-teacher/references/visual-storytelling.md)设计能看出因果关系的动作，再按[强调与时间轴示例](skills/manim-teacher/references/focus-and-timing.md)安排提问、停顿、圈选和揭晓。无配音时也可以用书签让动作跟上字幕。直接构建已有工程会执行现有场景；更新 Skill 后如需改变旧课的分镜，请让 Agent 修改场景和讲稿。
+
+示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。默认外置，显式传 `subtitles: true` 兼容旧版烧录参数。可用 `get_status` 读取 job_id 对应的记录。
 
 仅运行可信的场景脚本。构建会在本机执行 Python。新课复制 [示例](examples/ip) 到 examples 下独立子目录。只改本机渲染路径时在 examples/config.local.json 填写 python 和 tex_bin，避免提交个人路径。运行期间保留 jobs 中的逐句音频和诊断信息。
 

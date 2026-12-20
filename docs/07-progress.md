@@ -1,12 +1,20 @@
-# 开发进度与中文 TTS 测试交接
+# 开发进度与验证记录
 
-更新于 2026-12-19 · [运行说明](../README.md) · [同步实验](05-sync.md) · [资源包设计](06-packages.md)
+更新于 2026-12-20 · [运行说明](../README.md) · [教学分镜](01-creative.md) · [同步实验](05-sync.md) · [资源包设计](06-packages.md)
 
-## 下一步先做什么
+## 2026-12-20 教学动画 Skill 优化完成
 
-管理中心的界面改版先告一段落。下一轮先比较中文语音的连贯性和 8 GB 显存下的生成速度。先交付可直接比较的 WAV 和实测数据，由使用者试听，再决定是否更换默认引擎。现阶段不需要为比较音色反复渲染视频。
+本轮针对频繁换页、强调一闪而过、画面先于提问给出答案三个问题，更新了 [manim-teacher](../skills/manim-teacher/SKILL.md) 和两份参考页。新课从关键推导设计连续画面。需要观察的标记保留到解释结束，问题与揭晓分段。升级时一并复制 `references/`。MCP 接口、渲染程序和语音设置保持原样。
 
-当前基线是 **Kokoro 中文 1.1**，通过 ONNX Runtime 在 CPU 上推理，支持女声 `zf_001` 和男声 `zm_010`。之前的反馈是部分语句听起来像逐字念，现有 IP 示例的教学节奏和画面同步可以保留。Windows Huihui 仅作历史对照。GPT-SoVITS、IndexTTS2、CosyVoice 都是待测候选，目前没有本项目的性能排名，也没有确定替换方案。
+开发时在本地使用 [Prompt Optimizer v2.19.1](https://github.com/linshenkx/prompt-optimizer/tree/v2.19.1) 的迭代评估模板和改写模块整理修改建议，由创作 Agent 结合已有分镜和反馈完成改写。安装和制作视频均无需该工具。
+
+### 验证结果
+
+- [线段对齐示例](../skills/manim-teacher/references/focus-and-timing.md) 在 480p15 下实际渲染，完整框在两个目标上分别保持约 2.00 秒和 2.13 秒，提问后留出 1.2 秒再对齐。这些是该示例的观测结果，其他镜头按阅读和思考需要安排。
+- 独立 Agent 按新版 Skill 创作了[勾股定理示例](../examples/pythagoras_v2)，通过 MCP 成功构建无声 480p15 预览，外挂 ASS，无警告。共 1,906 帧，约 127.07 秒，含 22 段讲解、38 条字幕、15 个显式动作书签。无声模式按阅读时长估算书签，时间轴记录的动作起点均与目标帧一致。
+- Skill 格式校验和项目 27 项自动化测试通过。上述核对使用源码、场景对象、构建记录及时间轴。没有读取或抽帧检查成片，也没有为这节课制作高清版。视觉效果以观看反馈为准。
+
+复现时在项目根目录运行 `.runtime\Scripts\python.exe -m manim_teacher build pythagoras_v2 --mode silent --no-burn`。从 `output/pythagoras_v2/preview/latest.json` 获取当前版本，按[分镜说明](01-creative.md)对照讲稿与时间轴。仓库只收录示例场景和讲稿，视频、缓存和个人设置留在本地。
 
 ## 当前已实现
 
@@ -18,14 +26,18 @@
 
 从仅含仓库文件的目录运行测试时，预期有 26 项通过、1 项跳过。`tests/test_sync.py` 中的 `test_published` 依赖已生成的 IP 预览清单，首次构建后再运行即可覆盖这一项。
 
-## 语音与同步的交接点
+## 中文 TTS 对比暂缓
+
+当前基线是 **Kokoro 中文 1.1**，通过 ONNX Runtime 在 CPU 上推理，支持女声 `zf_001` 和男声 `zm_010`。之前的反馈是部分语句听起来像逐字念。Windows Huihui 仅作历史对照。GPT-SoVITS、IndexTTS2、CosyVoice 都是候选，目前没有本项目的性能排名。若恢复对比，先提供同文 WAV 和实测数据，由使用者试听，再决定是否更换默认引擎。
+
+### 语音与同步的交接点
 
 1. [timing.py](../manim_teacher/timing.py) 的 `prepare` 读取讲稿，区分显示文本 `text` 和朗读文本 `spoken_text`。没有显式 `captions` 时，`auto_captions` 根据标点和长度规划短字幕，显示稿和朗读稿不匹配时可能保留整段。
 2. [kokoro.py](../manim_teacher/kokoro.py) 的 `synthesize` 对每个 cue 的朗读文本整体合成一次，多个字幕段共用连续波形。跨 cue 仍分次合成。当前通过模型输出的音素时长定位短句和动作书签，统一到 48 kHz 单声道 PCM。尚未独立测量实际发音词首误差。
 3. [scene.py](../manim_teacher/scene.py) 用 `narrate` 和 `wait_until` 编排动作，[pipeline.py](../manim_teacher/pipeline.py) 按实际写出的帧生成时间轴、字幕和混音。若新模型只返回波形，需要另测中文强制对齐。保留原始连续音频，记录书签来源和失败项，避免用字符比例代替真实词首测量。
 4. [preview.py](../manim_teacher/preview.py) 提供统一试听文案和现有合成入口。当前可选音色也写在 `preferences.py`、`models.py` 和 `views/Voices.qml`，接入正式引擎时再联动调整。
 
-## 下一轮可复现的测试
+### 恢复语音测试时的操作
 
 在项目根目录使用 PowerShell。新环境先运行 `.\setup.cmd --voice`。已有环境可直接校验本地 Kokoro 文件并试听。下面两条试听命令会播放声音。
 
