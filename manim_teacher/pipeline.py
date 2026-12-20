@@ -47,11 +47,14 @@ def build_video(
     log = folder / "build.log"
     log.touch()
     state = dict(
-        job_id=job, project=project, quality=quality, log=str(log), warnings=[]
+        job_id=job, project=project, quality=quality, log=str(log), warnings=[], stages=[]
     )
     status = folder / "status.json"
 
     def stage(name):
+        # Keep the entire sequence even when several stages fit in one UI poll.
+        if name != "failed":
+            state["stages"].append(name)
         state.update(state=name)
         write(status, state)
 
@@ -82,6 +85,16 @@ def build_video(
             cfg["render"].update(read(base / "config.local.json"))
         if burn is None:
             burn = cfg["subtitle"]["burn_in"]
+        enabled = cfg["voice"]["enabled"] if voice is None else voice
+        mode = (
+            "mock"
+            if mock
+            else ((engine or cfg["voice"]["engine"]) if enabled else "silent")
+        )
+        if mode not in ("windows", "kokoro", "mock", "silent"):
+            raise ValueError("Voice engine unavailable")
+        state.update(mode=mode, burn_in=burn)
+        write(status, state)
         if not re.fullmatch(r"[\w][\w -]*", project) or quality not in (
             "preview",
             "final",
@@ -124,20 +137,13 @@ def build_video(
             text=True,
             timeout=30,
         ).strip()
-        enabled = cfg["voice"]["enabled"] if voice is None else voice
-        mode = (
-            "mock"
-            if mock
-            else ((engine or cfg["voice"]["engine"]) if enabled else "silent")
-        )
-        if mode not in ("windows", "kokoro", "mock", "silent"):
-            raise ValueError("Voice engine unavailable")
         spoken = mode in ("windows", "kokoro")
         opts = cfg["voice"]
         opts["speaker"] = speaker or (
             "Microsoft Huihui Desktop" if mode == "windows" else opts["speaker"]
         )
-        if mode == "kokoro":
+        state["cue_count"] = len(plan)
+        if mode != "silent":
             progress.report(folder, "voicing", 0, len(plan))
         stage("reading" if mode == "silent" else "voicing")
         if mode == "kokoro":
@@ -156,7 +162,6 @@ def build_video(
             mode, "estimated"
         )
         state.update(
-            mode=mode,
             voice_used=spoken,
             cache_hits=hits,
             sync_level="pcm"
@@ -215,14 +220,19 @@ def build_video(
         )
         stage("subtitling")
         subtitles.write_subtitles(t, folder, cfg["subtitle"]["font"])
-        cmd = [ff, "-hide_banner", "-nostdin", "-i", "silent.mp4"]
+        cmd = [
+            ff, "-hide_banner", "-nostdin", "-stats_period", "0.2",
+            "-progress", "composing.progress", "-i", "silent.mp4",
+        ]
         if mode != "silent":
+            stage("mixing")
             audio.mix(t, folder)
             for c in t["cues"]:
                 c["audio"] = str(folder / c["audio"])
             write(folder / "timeline.json", t)
             files["audio"] = "narration.wav"
             cmd += ["-i", "narration.wav", "-c:a", "aac", "-b:a", "128k"]
+        state["total_frames"] = t["total_frames"]
         stage("composing")
         if burn:
             cmd += [
@@ -249,7 +259,6 @@ def build_video(
             state="succeeded",
             duration_seconds=t["total_frames"] / fps,
             artifacts={k: str(out / v) for k, v in files.items()},
-            burn_in=burn,
             speaker=opts["speaker"] if spoken else None,
         )
         write(folder / "manifest.json", result)

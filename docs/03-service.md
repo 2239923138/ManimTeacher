@@ -4,6 +4,30 @@
 
 AI 写完源文件后提交 build_video。服务内部完成校验、TTS、时长清单、Manim、时间轴、字幕、音频、FFmpeg、产物发布。服务不需要调用大语言模型。正常路径中没有让 AI 再去读取 SRT、逐句合成、手算时长或手工拼命令的步骤。
 
+## 当前制作进度协议
+
+`build_video` 确定配音选项并创建任务后，在检查项目时按偏好启动进度窗。若返回 `needs_input`，尚未开始制作。Agent 写稿、调用 `get_preferences` 和查询 `get_status` 都不会启动进度窗。
+
+[制作核心](../manim_teacher/pipeline.py)将当前状态写入 `jobs/<job_id>/status.json` 的 `state`，用 `stages` 按顺序保留已进入的阶段。无声任务经过 7 步，配音任务经过 8 步。
+
+| 阶段 | 何时执行 | 进度来源 |
+|---|---|---|
+| `validating` 检查项目 | 全部 | 检查完成 |
+| `reading` 计算阅读时长 | 无声 | 估算完成 |
+| `voicing` 生成配音 | 启用语音或测试音 | 已完成段数 / 讲稿总段数 |
+| `rendering` 绘制动画 | 全部 | 已绘制段数 / 讲稿总段数 |
+| `timing` 对齐时间轴 | 全部 | 渲染结果校验完成 |
+| `subtitling` 生成字幕 | 全部 | SRT 和 ASS 写入完成 |
+| `mixing` 混合音轨 | 启用语音或测试音 | 混音完成 |
+| `composing` 合成视频 | 全部，烧录字幕也在此步执行 | FFmpeg 已输出帧数 / 时间轴总帧数 |
+| `publishing` 保存文件 | 全部 | 文件和版本指针写入成功 |
+
+`get_status` 在制作期间返回 `progress.label`、`progress.done` 和 `progress.total`。没有计数时，后两项为 `null`。任务成功后 `state` 为 `succeeded`，失败时为 `failed`，并由 `stage` 指明失败位置。终态保留 `stages`，不再附加临时计数。
+
+[进度窗](../manim_teacher/views/Progress.qml)按阶段历史补播，窗口显示可能略晚于任务状态。右上角的百分比由[阶段权重](../manim_teacher/progress.py)和当前横条的填充比例计算，启用配音和烧录字幕会改变权重。MCP 无需等待窗口播完动画即可返回结果。
+
+## 早期设计与候选接口
+
 建议把 Python 核心、MCP 适配层和命令行分开。MCP 负责参数、返回值与进度通知，CLI 便于脱离 AI 调试和批处理。两者共享相同配置解析、缓存和错误语义。Windows 本地可先做 stdio，协议输出与诊断日志分离。
 
 ~~~text
@@ -51,7 +75,7 @@ render_preview、render_final、generate_subtitles、generate_voice、sync_timel
 
 配置优先级从低到高为内置默认、用户全局、项目配置、本次请求。示例见 [config.json](../examples/config.json)。分开记录请求值与实际采用值。音色、语速、字体、字幕位置、停顿、分辨率、缓存策略全都可集中调整。密钥仅通过环境或凭据存储读取，日志脱敏。
 
-- 状态流建议为 queued → validating → voicing → rendering → timing → subtitling → composing → succeeded。可从任何阶段进入 failed 或 cancelled。只报告实际可测进度，未知耗时显示阶段与已处理句数。
+- 任务排队和取消属于后续候选功能。已支持的阶段见[当前制作进度协议](#当前制作进度协议)。
 - 失败返回 stage、error_code、cue_id、简短原因、日志路径、是否可重试。引擎网络超时有限重试。输入错误直接给出可定位信息。单句失败后可复用已成功音频。
 - Manim 场景会执行 Python。仅在可信工作区运行授权项目。规范化路径，阻止越界与误覆盖。子进程用参数列表，避免字符串拼接与 shell 注入。FFmpeg 滤镜内部路径另行转义，优先在任务工作目录使用短相对文件名，覆盖中文与带空格路径。
 - 语音在线服务会收到朗读文本。用户明确选择并配置后按既定规则使用，避免反复询问。默认不上传源代码、截图或其他文件，不把凭据写进样例。

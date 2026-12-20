@@ -26,7 +26,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices, QFont, QGuiApplication, QIcon, QImage
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import assets, models, pipeline, videos
+from . import assets, models, pipeline, progress, videos
 from . import preferences as pref
 from .preview import TEXT
 
@@ -87,9 +87,10 @@ class Controller(QObject):
         self.pid = parent_pid
         self.started = time.monotonic()
         self.status = {}
+        self.last_job = {}
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
-        self.timer.start(220)
+        self.timer.start(120 if job else 220)
 
     @Property("QVariantMap", notify=changed)
     def values(self):
@@ -388,19 +389,24 @@ class Controller(QObject):
         elapsed = int(time.monotonic() - self.started)
         try:
             data = pipeline.get_status(self.job)
+            self.last_job = data
         except (OSError, json.JSONDecodeError):
-            if elapsed < 8:
+            # A temporary read failure should not discard the drum's current row.
+            if elapsed - self.status.get("elapsed", 0) < 8:
                 return
-            data = {"state": "failed"}
+            data = dict(self.last_job, state="failed", stage=self.last_job.get("state"))
+        if data["state"] not in ("succeeded", "failed") and not parent_alive(self.pid):
+            data = dict(data, state="failed")
         state = data["state"]
-        if state != "succeeded" and not parent_alive(self.pid):
-            state = "failed"
         info = data.get("progress", {})
+        steps, current = progress.window_steps(data)
         self.status = {
             "state": state,
             "project": data.get("project", ""),
             "elapsed": elapsed,
-            "label": info.get("label", ""),
+            "steps": steps,
+            "current": current,
+            "cues": data.get("cue_count", 0),
             "done": info.get("done") or 0,
             "total": info.get("total") or 0,
         }
@@ -438,6 +444,8 @@ def main(job=None, parent=None):
     app.setWindowIcon(QIcon(str(VIEWS / "mark.svg")))
     app.setFont(QFont("Microsoft YaHei"))
     ctrl = Controller(job, parent)
+    if job:
+        ctrl.poll_job()
     engine = create_view(ctrl)
     app.aboutToQuit.connect(ctrl.cleanup)
     app.exec()

@@ -1,4 +1,4 @@
-"""Progress is measured in completed utterances, not elapsed wall time."""
+"""Stage history, measured counters and relative work for the progress window."""
 
 import json
 from pathlib import Path
@@ -10,9 +10,72 @@ STAGES = {
     "rendering": "绘制动画",
     "timing": "对齐时间轴",
     "subtitling": "生成字幕",
+    "mixing": "混合音轨",
     "composing": "合成视频",
     "publishing": "保存文件",
 }
+
+
+def label(stage, state):
+    if stage == "composing" and state.get("burn_in"):
+        return "合成并烧录字幕"
+    if stage == "voicing" and state.get("mode") == "mock":
+        return "生成测试音"
+    return STAGES.get(stage, "准备制作")
+
+
+def window_steps(state):
+    """Replay entered stages in order. Only the upcoming rows are predictions."""
+    active = state.get("stage", state["state"])
+    mode = state.get("mode")
+    if not mode and active in ("voicing", "reading"):
+        mode = "silent" if active == "reading" else "kokoro"
+    weights = {"validating": 4}
+    if mode:
+        if mode == "silent":
+            weights["reading"] = 2
+        else:
+            weights["voicing"] = 26
+        weights.update(rendering=72, timing=2, subtitling=3)
+        if mode != "silent":
+            weights["mixing"] = 3
+        weights.update(composing=20 if state.get("burn_in") else 4, publishing=3)
+
+    entered = state.get("stages")
+    if not entered:
+        # A running MCP server may still be writing the previous status format.
+        plan = list(weights)
+        if active == "succeeded":
+            entered = plan
+        elif active in plan:
+            entered = plan[:plan.index(active) + 1]
+        else:
+            entered = ["validating"]
+    order = entered + [key for key in weights if key not in entered]
+    total = sum(weights.get(key, 1) for key in order)
+    if state["state"] in ("failed", "succeeded"):
+        order = entered
+    rows = []
+    offset = 0
+    for key in order:
+        weight = weights.get(key, 1)
+        rows.append(dict(
+            key=key, label=label(key, state), start=offset / total, span=weight / total,
+        ))
+        offset += weight
+    return rows, len(entered) - 1
+
+
+def encoded_frames(path):
+    # FFmpeg appends key=value records. Ignore an incomplete last line.
+    with path.open("rb") as stream:
+        size = stream.seek(0, 2)
+        stream.seek(max(0, size - 4096))
+        lines = stream.read().split(b"\n")
+    for line in reversed(lines[:-1]):
+        if line.startswith(b"frame="):
+            return int(line[6:])
+    return 0
 
 
 def report(folder, stage, done, total):
@@ -38,4 +101,10 @@ def details(folder, state):
             )
         except (ValueError, OSError):
             done, total = None, None
-    return dict(state, progress=dict(label=STAGES[stage], done=done, total=total))
+    elif stage == "composing" and state.get("total_frames"):
+        total = state["total_frames"]
+        try:
+            done = min(total, encoded_frames(folder / "composing.progress"))
+        except (ValueError, OSError):
+            done = 0
+    return dict(state, progress=dict(label=label(stage, state), done=done, total=total))

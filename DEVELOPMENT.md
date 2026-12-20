@@ -6,6 +6,8 @@
 
 继续开发前参阅[开发进度与验证记录](docs/07-progress.md)。管理中心改版和本轮教学动画 Skill 优化已完成。中文 TTS 对比暂缓。
 
+制作进度窗已覆盖从项目检查到保存的全部阶段。[制作服务](docs/03-service.md#当前制作进度协议)说明任务记录与计数单位，[进度窗演示](README.md#制作进度窗)展示滚动切换与完成动画。增加制作阶段时，同步维护 `pipeline.py` 中的阶段记录、`progress.py` 中的显示顺序和权重，以及有声、无声流程的测试。
+
 创作规则维护在 [SKILL.md](skills/manim-teacher/SKILL.md) 和同目录的 [references](skills/manim-teacher/references) 中。修改创作流程时，可用 [勾股定理](examples/pythagoras_v2) 检查几何推导、先问后答和持续强调，用 [IP 第一跳](examples/ip) 检查地址来源与书签同步。构建服务只执行已有场景。评估 Skill 改动时应另建工程，用相同题目和渲染设置重新创作，保留原版供对照。
 
 默认由 Agent 先确认是否配音。启用配音时使用 Kokoro 中文 1.1 与模型音素时长，Windows Huihui 仅作为对照。默认提供同名外挂 ASS，保留 SRT 与可选烧录。Qt Quick 管理中心默认打开视频管理，另有用户偏好、资源包、语音与关于，支持从 GitHub 获取固定版本的 SVG 示例和 list_resources 查询。MCP 制作进度窗按偏好弹出，管理中心「制作成品」始终请求置顶进度窗。版本关联、回收站删除和缓存清理规则见[管理中心 UI](docs/06-packages.md#4-管理中心-ui)。发布目标包括便捷安装的 MCP 和 Skill。

@@ -173,35 +173,102 @@ def test_progress(app, monkeypatch):
     ctrl.timer.stop()
     engine = ui.create_view(ctrl)
     window = engine.rootObjects()[0]
-    window.resize(490, 300)
-    QTest.qWait(180)
+    window.resize(454, 330)
     status = {
         "state": "rendering",
+        "mode": "silent",
+        "stages": ["validating", "reading", "rendering"],
+        "cue_count": 8,
         "progress": {"label": "绘制动画", "done": 3, "total": 8},
     }
     monkeypatch.setattr(ui.pipeline, "get_status", lambda job: status)
     ctrl.poll_job()
-    QTest.qWait(300)
+    ring = find(window.contentItem(), "overallProgress")
+    filled = set()
+    seen = []
+
+    def watch_until(condition, limit=350):
+        for _ in range(limit):
+            QTest.qWait(20)
+            index = window.property("cursor")
+            if not seen or seen[-1] != index:
+                seen.append(index)
+            if window.property("fill") == 1:
+                filled.add(index)
+            if condition():
+                return
+        pytest.fail("Progress animation stalled")
+
+    watch_until(lambda: window.property("cursor") == 2 and window.property("fill") == 3 / 8)
+    assert seen == [0, 1, 2] and filled == {0, 1}
     bar = find(window.contentItem(), "progressFill")
     assert bar.x() == 0 and bar.width() == pytest.approx(
         bar.parentItem().width() * 3 / 8, abs=1
     )
     assert window.flags() & Qt.WindowStaysOnTopHint
+    rendering = ctrl.status["steps"][2]
+    assert ring.property("value") == pytest.approx(
+        rendering["start"] + rendering["span"] * 3 / 8
+    )
     shine = find(window.contentItem(), "progressShine")
     x = shine.x()
     QTest.qWait(130)
     assert x != shine.x() and shine.parentItem().clip()
-    status.update(state="composing", progress={})
+    # All four post-production stages finished between two polls.
+    status["stages"].extend(["timing", "subtitling", "composing", "publishing"])
+    status.update(state="succeeded", progress={})
     ctrl.poll_job()
-    QTest.qWait(300)
-    assert .9 < bar.width() / bar.parentItem().width() < 1
-    status.update(state="succeeded")
+    assert not ctrl.timer.isActive()
+    watch_until(lambda: window.property("ok"))
+    assert seen == list(range(7)) and filled == set(seen)
+    assert ring.property("value") == 1
+    assert not find(window.contentItem(), "progressShine").isVisible()
+    watch_until(lambda: ring.property("reveal") == 1)
+    assert ring.property("stroke") == 1 and window.isVisible()
+    watch_until(lambda: not window.isVisible())
+    ctrl.cleanup()
+
+
+def test_progress_failure(app, monkeypatch):
+    status = dict(
+        state="failed", stage="voicing", mode="kokoro", stages=["validating", "voicing"]
+    )
+    monkeypatch.setattr(ui.pipeline, "get_status", lambda job: status)
+    ctrl = ui.Controller("0" * 32, os.getpid())
+    engine = ui.create_view(ctrl)
+    window = engine.rootObjects()[0]
     ctrl.poll_job()
-    QTest.qWait(300)
-    assert bar.width() == pytest.approx(bar.parentItem().width())
-    assert not shine.isVisible()
-    QTest.qWait(1400)
+    QTest.qWait(950)
+    assert window.property("cursor") == 1 and window.property("failed")
+    assert not window.property("ok") and window.property("fill") == 0
+    ring = find(window.contentItem(), "overallProgress")
+    assert ring.property("value") < 1 and ring.property("stroke") == 0
+    window.close()
+    QTest.qWait(450)
     assert not window.isVisible()
+    ctrl.cleanup()
+
+
+def test_progress_read_interruption(app, monkeypatch):
+    status = dict(
+        state="rendering", mode="silent", stages=["validating", "reading", "rendering"]
+    )
+    monkeypatch.setattr(ui.pipeline, "get_status", lambda job: status)
+    ctrl = ui.Controller("0" * 32, os.getpid())
+    ctrl.started -= 12
+    ctrl.poll_job()
+
+    def interrupted(job):
+        raise OSError("Cannot read job")
+
+    monkeypatch.setattr(ui.pipeline, "get_status", interrupted)
+    ctrl.poll_job()
+    assert ctrl.timer.isActive() and ctrl.status["state"] == "rendering"
+    ctrl.started -= 9
+    ctrl.poll_job()
+    assert not ctrl.timer.isActive() and ctrl.status["state"] == "failed"
+    assert ctrl.status["current"] == 2 and len(ctrl.status["steps"]) == 3
+    ctrl.cleanup()
 
 
 def test_video_library(app, tmp_path, monkeypatch):

@@ -6,6 +6,7 @@ import wave
 from array import array
 from pathlib import Path
 
+from .progress import report
 from .timing import RATE, sample_at, set_events, ssml
 
 
@@ -65,6 +66,7 @@ def voices(plan, mode, options, folder, cache, ffmpeg, run):
                         ),
                     ),
                 )
+                report(folder, "voicing", i + 1, len(plan))
             continue
         request = dict(
             ssml=ssml(c),
@@ -87,6 +89,7 @@ def voices(plan, mode, options, folder, cache, ffmpeg, run):
                 set_events(c, len(data) // 2, info["events"])
                 save(folder / c["audio"], data)
                 hits.append(c["id"])
+                report(folder, "voicing", len(hits), len(plan))
                 continue
             except (KeyError, ValueError, EOFError, wave.Error, OSError):
                 pass
@@ -106,7 +109,7 @@ def voices(plan, mode, options, folder, cache, ffmpeg, run):
                 batch,
             ]
         )
-    for req, c, wav, meta in todo:
+    for i, (req, c, wav, meta) in enumerate(todo, start=len(hits) + 1):
         native = req["file"]
         events = json.loads(Path(native + ".json").read_text(encoding="utf-8-sig"))
         run(
@@ -125,6 +128,7 @@ def voices(plan, mode, options, folder, cache, ffmpeg, run):
         )
         data = pcm(folder / c["audio"])
         set_events(c, len(data) // 2, events)
+        report(folder, "voicing", i, len(plan))
         if options.get("cache", True):
             cache.mkdir(exist_ok=True, parents=True)
             save(wav, data)
