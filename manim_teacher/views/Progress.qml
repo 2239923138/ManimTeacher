@@ -254,7 +254,7 @@ Shell {
             x: 27
             width: parent.width - 148
             size: 15
-            text: (win.t.project || "项目") + "    ·    " + (win.t.elapsed || 0) + " 秒"
+            text: (win.t.title || win.t.project || "项目") + "    ·    " + (win.t.elapsed || 0) + " 秒"
             color: "#425d64"
         }
         Type {

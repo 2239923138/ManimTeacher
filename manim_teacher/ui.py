@@ -403,6 +403,7 @@ class Controller(QObject):
         self.status = {
             "state": state,
             "project": data.get("project", ""),
+            "title": pipeline.lesson_title(data),
             "elapsed": elapsed,
             "steps": steps,
             "current": current,

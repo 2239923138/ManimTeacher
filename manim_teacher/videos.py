@@ -47,11 +47,26 @@ def versions(destination):
             continue
 
 
+def project_title(projects, name):
+    source = projects / name
+    script = source / "narration.json"
+    try:
+        if not redirected(source) and not redirected(script) and script.is_file():
+            return pipeline.lesson_title(pipeline.read(script))
+    except (OSError, ValueError):
+        # The lesson may be missing or mid-edit. Published versions still work.
+        pass
+    return ""
+
+
 def catalog():
     rows = []
+    base = pipeline.ROOT / "examples"
+    projects = base / pipeline.read(base / "config.json")["projects_root"]
     for project in root().glob("*"):
         if redirected(project) or not project.is_dir():
             continue
+        title = project_title(projects, project.name)
         for quality in ("preview", "final"):
             dest = project / quality
             if redirected(dest) or not dest.is_dir():
@@ -64,6 +79,7 @@ def catalog():
                 size = sum(f.stat().st_size for f in files if not redirected(f) and f.is_file())
                 rows.append((stamp, dict(
                     preview=data.get("preview_job") if quality == "final" else None,
+                    title=title or pipeline.lesson_title(data) or project.name,
                     project=project.name, job=folder.name, quality=quality,
                     date=datetime.fromtimestamp(stamp / 1e9).strftime("%Y-%m-%d  %H:%M:%S"),
                     size=f"{size / 1048576:.1f} MB",

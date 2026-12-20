@@ -271,6 +271,34 @@ def test_progress_read_interruption(app, monkeypatch):
     ctrl.cleanup()
 
 
+def test_video_titles(tmp_path, monkeypatch):
+    monkeypatch.setattr(ui.pipeline, "ROOT", tmp_path)
+    base = tmp_path / "examples"
+    lesson = base / "lessons" / "first_hop"
+    lesson.mkdir(parents=True)
+    ui.pipeline.write(base / "config.json", dict(
+        projects_root="lessons", output_root="../output"
+    ))
+    job = "a" * 32
+    folder = tmp_path / "output" / "first_hop" / "preview" / job
+    folder.mkdir(parents=True)
+    (folder / "final.mp4").touch()
+    data = dict(job_id=job, state="succeeded", project="first_hop", quality="preview")
+    ui.pipeline.write(folder / "manifest.json", data)
+    assert videos.catalog()[0]["title"] == "first_hop"
+    script = lesson / "narration.json"
+    ui.pipeline.write(script, dict(title="  跨网段通信的第一跳  "))
+    row, = videos.catalog()
+    assert row["title"] == "跨网段通信的第一跳"
+    assert row["project"] == "first_hop" and videos.locate(row) == folder
+    ui.pipeline.write(folder / "manifest.json", dict(data, title="原课程名"))
+    ui.pipeline.write(script, dict(title="新课程名"))
+    assert videos.catalog()[0]["title"] == "新课程名"
+    for invalid in ('{"title":42}', '{"title":"  "}', '{'):
+        script.write_text(invalid, encoding="utf8")
+        assert videos.catalog()[0]["title"] == "原课程名"
+
+
 def test_video_library(app, tmp_path, monkeypatch):
     root = tmp_path / "output"
     monkeypatch.setattr(videos, "root", lambda: root)
@@ -281,7 +309,7 @@ def test_video_library(app, tmp_path, monkeypatch):
         path = dest / job
         path.mkdir(parents=True)
         (path / "final.mp4").write_bytes(b"fixture")
-        data = dict(project="lesson", quality="preview", state="succeeded", job_id=job)
+        data = dict(project="lesson", title="勾股定理", quality="preview", state="succeeded", job_id=job)
         ui.pipeline.write(path / "manifest.json", data)
         ui.pipeline.write(latest, data)
 
@@ -290,6 +318,7 @@ def test_video_library(app, tmp_path, monkeypatch):
     window = engine.rootObjects()[0]
     QTest.qWait(280)
     assert len(ctrl.movies) == 2
+    assert find(window.contentItem(), "videoTitle_" + new).property("text") == "勾股定理"
 
     def click(name):
         item = find(window.contentItem(), name)

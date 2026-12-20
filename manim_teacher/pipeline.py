@@ -17,6 +17,12 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def lesson_title(data):
+    """Optional display text only. Project IDs remain the filesystem keys."""
+    title = data.get("title") if isinstance(data, dict) else None
+    return " ".join(title.split()) if isinstance(title, str) else ""
+
+
 def write(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
@@ -94,7 +100,6 @@ def build_video(
         if mode not in ("windows", "kokoro", "mock", "silent"):
             raise ValueError("Voice engine unavailable")
         state.update(mode=mode, burn_in=burn)
-        write(status, state)
         if not re.fullmatch(r"[\w][\w -]*", project) or quality not in (
             "preview",
             "final",
@@ -110,6 +115,9 @@ def build_video(
         if not (source / "scene.py").is_file():
             raise FileNotFoundError(source / "scene.py")
         data = read(source / "narration.json")
+        if title := lesson_title(data):
+            state["title"] = title
+        write(status, state)
         plan = timing.prepare(data, cfg["timeline"])
         render = cfg["render"]
         fps = render[quality]["fps"]

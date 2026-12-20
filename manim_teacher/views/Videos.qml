@@ -122,7 +122,8 @@ Column {
                     }
                     Type {
                         width: parent.parent.width - 58
-                        text: entry.modelData.project
+                        objectName: "videoTitle_" + entry.modelData.job
+                        text: entry.modelData.title
                         strong: true
                         size: 17
                     }
@@ -168,7 +169,7 @@ Column {
                 objectName: "select_" + entry.modelData.job
                 anchors.fill: parent
                 visible: library.managing
-                Accessible.name: entry.modelData.project + " " + entry.modelData.date
+                Accessible.name: entry.modelData.title + " " + entry.modelData.date
                 checked: library.checkedJobs.includes(entry.modelData.job)
                 nextCheckState: () => checkState
                 onClicked: {
@@ -203,7 +204,7 @@ Column {
             Type {
                 width: 440
                 strong: true
-                text: (library.selected.project || "") + "  ·  " + (library.selected.date || "")
+                text: (library.selected.title || "") + "  ·  " + (library.selected.date || "")
             }
             Type {
                 width: 440

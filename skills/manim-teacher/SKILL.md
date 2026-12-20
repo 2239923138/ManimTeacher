@@ -38,7 +38,7 @@ description: 使用本地 manim-teacher MCP 服务创作或修改中文 Manim �
 ## 制作与交付
 
 1. 写代码前确认客户端和服务可访问同一工作区。读取工程的 README.md、examples/ip/scene.py 与 examples/ip/narration.json，参考其接口和对象关系。仅写入用户允许的工程，不执行陌生项目代码。
-2. 新课用稳定的英文项目名，在 examples/<project>/ 新建 scene.py 和 narration.json，避免覆盖示例。场景继承 `TeachingScene`。每段使用唯一的 `narrate` ID，逐一匹配讲稿。字段与可运行的片段见时间轴参考页。
+2. 新课使用稳定的英文工程 ID，在 examples/<project>/ 新建 scene.py 和 narration.json，避免覆盖示例。在 narration.json 顶层填写简短的中文课程标题 `title`，如「跨网段通信的第一跳」。标题供视频管理和进度窗显示，调用 `build_video` 时仍用工程 ID。场景继承 `TeachingScene`。每段使用唯一的 `narrate` ID，逐一匹配讲稿。字段与可运行的片段见时间轴参考页。
 3. **提交前对照源码和讲稿走一遍关键镜头。** 能追踪结果的来源吗？第二条字幕出现时，想让人看的东西还在吗？有没有先给答案再问？移动途中会不会遮挡目标、越界或侵入字幕区？有问题先修正。无需打开成片。
 4. 通过一次 `build_video` 提交整个项目，默认 `quality=preview`（480p15），只有明确要求高清才传 `quality=final`（1080p60）。音色可选 zf_001 或 zm_010。偏好默认外挂 ASS，明确要求烧录时传 `subtitles=true`。失败时看 stage、error 和本机日志，修正后重新提交。
 5. 返回成片和同名 ASS 的本地链接，提示放在同一目录。说明有无配音、实际音色（如有）、同步来源和警告。按用户反馈或截图修改，未经请求不读取、观看或抽帧检查成片。
