@@ -13,6 +13,14 @@ build/
 .ruff_cache/
 .env*
 *.local.json
+# Local TTS runtimes, voice packs and model weights
+/voice_models/
+/GPT-SoVITS*/
+/gsv/
+*.ckpt
+*.pth
+*.pt
+*.safetensors
 *.onnx
 *.bin
 *.wav

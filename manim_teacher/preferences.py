@@ -7,6 +7,8 @@ import sys
 import uuid
 from pathlib import Path
 
+from . import models
+
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / "preferences.local.json"
 OPTIONS = {
@@ -15,14 +17,15 @@ OPTIONS = {
     "subtitles": {"external": "外挂 ASS", "burn": "烧录到视频"},
     "progress": {True: "显示", False: "不显示"},
     "keep_preview": {True: "保留预览", False: "删除预览"},
-    "speaker": {"zf_001": "女声  001", "zm_010": "男声  010"},
 }
 DEFAULTS = {k: next(iter(v)) for k, v in OPTIONS.items()}
+DEFAULTS.update(speaker=models.DEFAULT_SPEAKER, tone=models.DEFAULT_TONE)
 
 
 def checked(values):
     if not isinstance(values, dict) or any(
-        k not in OPTIONS or type(v) is not type(DEFAULTS[k]) or v not in OPTIONS[k]
+        k not in DEFAULTS or type(v) is not type(DEFAULTS[k])
+        or (v not in OPTIONS[k] if k in OPTIONS else not v.strip() or Path(v).name != v)
         for k, v in values.items()
     ):
         raise ValueError("Invalid ManimTeacher preferences")
@@ -30,7 +33,10 @@ def checked(values):
 
 
 def load():
-    return checked(json.loads(FILE.read_text(encoding="utf8")) if FILE.exists() else {})
+    values = json.loads(FILE.read_text(encoding="utf8")) if FILE.exists() else {}
+    if isinstance(values, dict) and values.get("speaker") in ("zf_001", "zm_010") and "tone" not in values:
+        values.pop("speaker")
+    return checked(values)
 
 
 def save(values):
@@ -39,7 +45,7 @@ def save(values):
     tmp.replace(FILE)
 
 
-def resolve(prefs, voice=None, burn=None, progress=None, speaker=None):
+def resolve(prefs, voice=None, burn=None, progress=None, speaker=None, tone=None):
     return dict(
         voice=voice
         if voice is not None
@@ -47,6 +53,7 @@ def resolve(prefs, voice=None, burn=None, progress=None, speaker=None):
         burn=burn if burn is not None else prefs["subtitles"] == "burn",
         progress=progress if progress is not None else prefs["progress"],
         speaker=speaker or prefs["speaker"],
+        tone=tone or (prefs["tone"] if not speaker or speaker == prefs["speaker"] else None),
     )
 
 

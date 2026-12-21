@@ -52,7 +52,7 @@ def window_steps(state):
     active = state.get("stage", state["state"])
     mode = state.get("mode")
     if not mode and active in ("voicing", "reading"):
-        mode = "silent" if active == "reading" else "kokoro"
+        mode = "silent" if active == "reading" else "gpt-sovits"
     weights = {"validating": 4}
     if state.get("reuse_job"):
         weights.update(reusing=6, subtitling=3, composing=20 if state.get("burn_in") else 4,

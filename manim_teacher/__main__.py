@@ -15,8 +15,9 @@ parser.add_argument("--include-source", action="store_true")
 for stage in ("rendering", "voicing", "composing"):
     parser.add_argument(f"--{stage}-timeout", type=int)
 parser.add_argument("--quality", choices=["preview", "final"], default="preview")
-parser.add_argument("--mode", choices=["silent", "mock", "windows", "kokoro"])
-parser.add_argument("--speaker", choices=["zf_001", "zm_010"])
+parser.add_argument("--mode", choices=["silent", "mock", "gpt-sovits"])
+parser.add_argument("--speaker")
+parser.add_argument("--tone")
 parser.add_argument("--burn", action=argparse.BooleanOptionalAction, default=None)
 args = parser.parse_args()
 if args.command == "manage":
@@ -45,7 +46,7 @@ if args.command == "export":
 timeouts = {s: v for s in ("rendering", "voicing", "composing")
             if (v := getattr(args, s + "_timeout")) is not None}
 opts = preferences.resolve(
-    preferences.load(), None, args.burn, args.progress, args.speaker
+    preferences.load(), None, args.burn, args.progress, args.speaker, args.tone
 )
 if args.command == "recompose":
     if args.burn is None:
@@ -58,16 +59,16 @@ if not args.mode:
         voice = sys.stdin.isatty() and input(
             "需要中文配音吗？[y/N] "
         ).lower().strip() in ("y", "yes", "是")
-    args.mode = "kokoro" if voice else "silent"
+    args.mode = "gpt-sovits" if voice else "silent"
 build = pipeline.build_video if args.wait else worker.submit
 finish(build(
     args.project,
     args.quality,
-    args.mode in ("kokoro", "windows"),
+    args.mode == "gpt-sovits",
     opts["burn"],
     mock=args.mode == "mock",
     engine=args.mode,
-    speaker=opts["speaker"] if args.mode == "kokoro" else None,
+    speaker=opts["speaker"], tone=opts["tone"],
     show_progress=opts["progress"],
     preview_job=args.preview_job,
     timeouts=timeouts,

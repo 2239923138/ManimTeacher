@@ -113,19 +113,33 @@ def test_settings(app, tmp_path, monkeypatch, catalog):
     click("confirmUninstall")
     QTest.qWait(100)
     assert not ctrl.packs and not server.list_resources()["assets"]
+    monkeypatch.setattr(models, "catalog", lambda: [
+        dict(name="派蒙", version="v2", tones=["说话","平静"]),
+        dict(name="新包", version="v2Pro", tones=["旁白"])])
+    monkeypatch.setattr(models, "installed", lambda: True)
     click("nav3")
     QTest.qWait(240)
-    click("expandVoice")
-    QTest.qWait(220)
     assert not find(window.contentItem(), "speaker").isEnabled()
     click("expandVoice")
     QTest.qWait(220)
     choose("speaker", 0)
     assert not ctrl.dirty
+    choose("tone", 1)
+    assert ctrl.values["tone"] == "平静" and ctrl.dirty
+    click("save")
+    assert preferences.load()["tone"] == "平静"
+    choose("tone", 0)
+    click("save")
+    assert preferences.load()["tone"] == "说话"
     choose("speaker", 1)
-    assert ctrl.dirty
+    assert ctrl.values["speaker"] == "新包" and ctrl.values["tone"] == "旁白"
     choose("speaker", 0)
-    assert not ctrl.dirty
+    assert not ctrl.dirty and ctrl.values["tone"] == "说话"
+    assert find(window.contentItem(), "listen").isEnabled()
+    click("nav1")
+    click("nav3")
+    QTest.qWait(240)
+    assert not find(window.contentItem(), "speaker").isEnabled()
     window.close()
     ctrl.cleanup()
 
@@ -235,7 +249,7 @@ def test_progress(app, monkeypatch):
 
 def test_progress_failure(app, monkeypatch):
     status = dict(
-        state="failed", stage="voicing", mode="kokoro", stages=["validating", "voicing"]
+        state="failed", stage="voicing", mode="gpt-sovits", stages=["validating", "voicing"]
     )
     monkeypatch.setattr(ui.pipeline, "get_status", lambda job: status)
     ctrl = ui.Controller("0" * 32, os.getpid())
@@ -456,26 +470,6 @@ def test_invalid_download(tmp_path, monkeypatch):
     assert not assets.packages() and not assets.INSTALLED.exists()
 
 
-def test_shared_model_removal(tmp_path, monkeypatch):
-    monkeypatch.setattr(models, "ROOT", tmp_path)
-    (tmp_path / "model.onnx").write_bytes(b"model")
-    (tmp_path / "extra.txt").write_bytes(b"keep")
-    voice = tmp_path / "voice.bin"
-    voice.write_bytes(b"sample")
-    monkeypatch.setattr(
-        models,
-        "FILES",
-        {name: models.digest(tmp_path / name) for name in ("model.onnx", "voice.bin")},
-    )
-    voice.write_bytes(b"changed")
-    with pytest.raises(ValueError):
-        models.remove()
-    assert (tmp_path / "model.onnx").exists()
-    voice.write_bytes(b"sample")
-    models.remove()
-    assert [file.name for file in tmp_path.iterdir()] == ["extra.txt"]
-
-
 def test_cache_scope(tmp_path):
     base = tmp_path / "examples"
     base.mkdir()
@@ -532,10 +526,10 @@ def test_produce(tmp_path, monkeypatch):
     (source / "final.mp4").touch()
     ui.pipeline.write(source / "manifest.json", dict(
         job_id=job, project="topic", quality="preview", state="succeeded",
-        mode="kokoro", speaker="zm_010", burn_in=True))
+        mode="gpt-sovits", speaker="派蒙", tone="平静", burn_in=True))
     monkeypatch.setattr(ui.pipeline, "build_video", lambda project, **opts: opts)
-    assert videos.produce(job) == dict(quality="final", voice=True, engine="kokoro",
-        mock=False, speaker="zm_010", burn=True, show_progress=True, preview_job=job)
+    assert videos.produce(job) == dict(quality="final", voice=True, engine="gpt-sovits", tone="平静",
+        mock=False, speaker="派蒙", burn=True, show_progress=True, preview_job=job)
     dest = tmp_path / "topic/final" / ("b" * 32)
     dest.mkdir(parents=True)
     (dest / "final.mp4").touch()

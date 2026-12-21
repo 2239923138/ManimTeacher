@@ -112,9 +112,9 @@ def usage(root=ROOT):
             "resources": "资源包",
             "examples": "资源包",
         }.get(key, "其他文件")
-        if rel.startswith("cache/kokoro"):
+        if key == "voice_models" or rel.startswith(("cache/kokoro", "cache/gsv/weights", "cache/gsv/GPT-SoVITS-main/GPT_SoVITS/pretrained_models")):
             group = "语音模型"
-        if rel.startswith("cache/python"):
+        elif rel.startswith(("cache/python", "cache/gsv/env", "cache/gsv/GPT-SoVITS-main", "cache/gsv/nltk_data")):
             group = "运行环境"
         try:
             with os.scandir(here) as entries:

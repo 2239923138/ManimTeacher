@@ -4,7 +4,7 @@ import asyncio
 
 from mcp.server.fastmcp import FastMCP
 
-from . import delivery, pipeline, preferences, worker
+from . import delivery, models, pipeline, preferences, worker
 
 app = FastMCP("ManimTeacher")
 
@@ -20,7 +20,8 @@ def list_resources() -> dict:
 @app.tool()
 def get_preferences() -> dict:
     """Read before authoring. Explicit conversation choices override these defaults. Ask about voice when set to ask."""
-    return preferences.load()
+    return dict(preferences.load(), engine=models.ENGINE, voice_packs=models.catalog(),
+                voice_runtime=models.installed())
 
 
 @app.tool()
@@ -48,15 +49,18 @@ async def build_video(
     wait: bool = True,
     preview_job: str | None = None,
     timeouts: dict[str, int] | None = None,
+    tone: str | None = None,
 ) -> dict:
     """Build trusted source after get_preferences. Pass voice explicitly when ask.
+    speaker and tone select a local GPT-SoVITS pack and reference from get_preferences.
+    Intra-cue timing is estimated, not word-aligned.
     subtitles=true burns into MP4, false exports ASS, omitted inherits preferences.
     For long jobs set wait=false and poll get_status(job_id). Only explicit HD uses final.
     preview_job links a final to a preview of this project without deleting it.
     timeouts optionally overrides voicing/rendering/composing in positive seconds.
     """
     opts = preferences.resolve(
-        preferences.load(), voice, subtitles, show_progress, speaker
+        preferences.load(), voice, subtitles, show_progress, speaker, tone
     )
     if opts["voice"] is None:
         return {
@@ -70,7 +74,7 @@ async def build_video(
         quality,
         opts["voice"],
         opts["burn"],
-        speaker=opts["speaker"],
+        speaker=opts["speaker"], tone=opts["tone"],
         show_progress=opts["progress"],
         preview_job=preview_job,
         timeouts=timeouts,

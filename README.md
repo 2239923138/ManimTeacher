@@ -21,7 +21,7 @@
 - **用户偏好**可选讲解模式、配音、字幕、进度窗和「成品制作成功后」的处理方式。点击「保存设置」写入本机的 `preferences.local.json`。默认「保留预览」，预览和成品都显示在列表中，包括旧版隐藏的预览。选择「删除预览」后，只有从该预览成功制作成品时，才会将它的输出目录、渲染片段和逐句配音等中间文件移入回收站。制作失败保留预览。更改设置不会清理历史版本。
 - **手动删除**时点击「管理」，勾选一个或多个版本，也可全选当前分类。点击「删除」并确认后将所选输出目录移入回收站。切换分类或点击「完成」会清空选择。删除当前版本时，latest.json 回退到同项目同画质的最近可用版本。删除最后一版时移除该指针。保留 examples 中的源码和素材、jobs 制作记录及缓存。若目录中有额外文件，请先移出。
 - **资源包**顶部是内置示例。列表只显示已安装的附加资源。点击「安装资源」才会访问 [GitHub 资源目录](https://github.com/2239923138/ManimTeacher/tree/codex/resources)，可下载与当前版本匹配的三个 SVG 示例。安装后，MCP 工具 `list_resources` 返回可用文件路径。右键已安装的资源可卸载并删除本地文件。完整学科扩展包仍在规划中。
-- **语音**每行对应一个语音包，展开后可设置默认音色，用同一段中文试听男声和女声。右键管理共享的 Kokoro 模型，可下载、校验或移除。试听不会修改默认音色。
+- **语音**默认收起 GPT-SoVITS。展开后可导入本地语音包目录、选择语音包和参考语气、试听或刷新列表。试听使用当前选择，点击「保存设置」才会更改制作默认值。
 - **关于**按类别显示当前项目目录的文件大小及占比。「清除缓存」仅清理项目 cache/uv 下的安装缓存和 cache/voice 下的逐句语音缓存，保留 Python 和语音模型。清理后安装依赖可能需要重新下载，配音需要重新合成。统计包含运行环境、缓存和制作记录，按路径累加逻辑字节，跳过重定向目录。硬链接和磁盘压缩会使结果与实际磁盘分配量不同。
 
 Agent 在写稿前先调用 get_preferences，当前对话明确要求优先，临时覆盖不回写。默认 voice 为 ask。只写文案时不询问配音。制作视频时若未选择语音，MCP 返回 needs_input，确认后显式传入 voice 布尔值。选 off 或 on 则使用保存的默认值。教学模式由 Skill 处理。命令行无交互时 ask 采用仅字幕。
@@ -55,19 +55,19 @@ MCP 开始制作时默认弹出置顶进度窗，单次可传 `show_progress=fal
 .runtime\Scripts\python.exe -m manim_teacher build pythagoras_v2 --mode silent --no-burn
 ~~~
 
-安装脚本创建本地 Python 3.12 环境，默认无需语音模型。需要配音时在语音页下载安装或执行 `.\setup.cmd --voice`，将额外安装语音依赖并下载校验约 340 MB 的模型与两种音色。语音推理走 CPU，制作时不上传讲稿。
+安装脚本创建本地 Python 3.12 环境，无声制作无需语音模型。配音使用独立的 [GPT-SoVITS 环境](#语音与同步)。`setup.cmd --voice` 仅额外检查本机语音环境并列出语音包，不自动安装 GPU 依赖或下载模型。
 
 默认生成 480p15 预览。打开 output/ip/preview/latest.json 查看当前产物路径。每次制作都在独立子目录，失败保留上一版。将 final.mp4 和 final.ass 放在同一文件夹，使用支持 ASS 的播放器（例如 mpv）。若未自动加载，把 ASS 拖入播放器。播放器覆盖样式或缺少字体时外观可能改变。兼容用的纯文本 SRT 放在 compatibility 子目录，避免播放器误选。只分享单个文件且需保证字幕可见时使用 --burn。
 
 ~~~powershell
-.runtime\Scripts\python.exe -m manim_teacher build ip --mode kokoro --speaker zm_010
+.runtime\Scripts\python.exe -m manim_teacher build ip --mode gpt-sovits --speaker 派蒙 --tone 说话
 .runtime\Scripts\python.exe -m manim_teacher build ip --burn
 .runtime\Scripts\python.exe -m manim_teacher build ip --mode silent
 .runtime\Scripts\python.exe -m pytest -q
 .runtime\Scripts\python.exe tests/mcp_ip.py
 ~~~
 
-最后一条需要语音包，会启动本机 MCP 客户端，实际制作一份视频并查询状态。可选 --mode mock 仅生成测试音。--mode windows 供已安装 Microsoft Huihui Desktop 的机器做兼容对照。--quality final 单独生成 1080p60。
+最后一条需要语音包，会启动本机 MCP 客户端，实际制作一份视频并查询状态。可选 --mode mock 仅生成测试音。--quality final 单独生成 1080p60。
 
 ## MCP 与 Skill
 
@@ -89,7 +89,7 @@ MCP 开始制作时默认弹出置顶进度窗，单次可传 `show_progress=fal
 
 创作新课时，Skill 根据[分镜与动作示例](skills/manim-teacher/references/visual-storytelling.md)设计能看出因果关系的动作，再按[强调与时间轴示例](skills/manim-teacher/references/focus-and-timing.md)安排提问、停顿、圈选和揭晓。无配音时也可以用书签让动作跟上字幕。直接构建已有工程会执行现有场景；更新 Skill 后如需改变旧课的分镜，请让 Agent 修改场景和讲稿。
 
-示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。省略 `subtitles` 时使用提交时的偏好，传 `true` 烧录，传 `false` 外挂 ASS。可用 `get_status` 读取 job_id 对应的记录。
+示例请求为 `build_video({"project":"ip","voice":true,"speaker":"派蒙","tone":"说话"})`。省略 `subtitles` 时使用提交时的偏好，传 `true` 烧录，传 `false` 外挂 ASS。可用 `get_status` 读取 job_id 对应的记录。
 
 仅运行可信的场景脚本。构建会在本机执行 Python。新课复制 [示例](examples/ip) 到 examples 下独立子目录。只改本机渲染路径时在 examples/config.local.json 填写 python 和 tex_bin，避免提交个人路径。运行期间保留 jobs 中的逐句音频和诊断信息。
 
@@ -128,9 +128,11 @@ if ($new.state -eq 'succeeded') {
 
 ## 语音与同步
 
-启用配音后默认 [Kokoro 1.1 中文](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 女声 zf_001，可切换男声 zm_010。[ONNX 权重及音色文件](https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX) 由安装脚本按固定版本下载，仓库不分发权重。中文发音使用 [Misaki](https://github.com/hexgrad/misaki)。模型、依赖及字体各自适用上游许可。
+启用配音后使用 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)，默认选择「派蒙 · 正常说话」。配音开关沿用「用户偏好」。`get_preferences` 返回 `engine`、`voice_runtime`、`voice_packs`、`speaker` 和 `tone`。临时指定语音包和语气时，使用列表中的原始名称。选择其他包但省略语气时优先用「说话」，否则取该包首条。旧引擎的预览转成品时改用已保存的 GPT-SoVITS 设置。重新合成已有母版仍复用原音轨。
 
-当前语音按模型给出的发音单元时长定位书签。首版标记须落在中文词首，数字在 spoken_text 中写出读法，支持 IP、MAC、TCP。多音字与实际词首仍需试听验证。预览和正式版分别取整到帧。完整渲染缓存、异步队列与学科扩展包下载仍在规划中。
+- 本机默认在 `cache/gsv`，可用 `MT_GSV_HOME` 指向同样结构的独立目录。目录中需要 `env/Scripts/python.exe` 和 `GPT-SoVITS-main/`。按上游说明在独立环境准备推理依赖与共享模型，包括中文 RoBERTa、HuBERT、G2PW、fastText 和 Pro 系列需要的说话人模型。把 FFmpeg 放在上游根目录或加入 PATH。中英混读需 g2p-en、wordsegment 和 `nltk_data` 下的 cmudict、averaged_perceptron_tagger、averaged_perceptron_tagger_eng 数据。管理中心只检查关键文件，能否推理以实际试听为准。
+- 导入可信的本地文件夹，每个文件夹放一对配套的 `.ckpt` 和 `.pth` 权重，旁边或「参考音频」子目录中放 3 至 10 秒的 PCM WAV，按 `语气-台词.wav` 命名。语音包保存在 `voice_models/GPT-SoVITS/音色名/`，模型和录音不随源码发布。首次试听需要加载模型。每次制作只为未缓存的讲稿加载一次，使用 CUDA 半精度或 CPU 单精度。合成结果重采样为 48 kHz 单声道，讲稿不上传。
+- 每段使用实际 PCM 时长。段内的动作书签和分句字幕暂按文字位置估算，返回 `sync_level=estimated` 和警告。没有段内标记时为 `pcm`。精确词首定位待实现。
 
 ## 设计与开发
 

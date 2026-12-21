@@ -1,7 +1,6 @@
 """Qt Quick settings and progress windows. UI never runs on the MCP stdio thread."""
 
 import json
-import os
 import random
 import subprocess
 import sys
@@ -65,6 +64,8 @@ class Controller(QObject):
         self.process = self.scanner = None
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.transfer = None
+        self.voice_import = None
+        self.voice_packs = []
         self.work = ""
         self.disks = []
         self.movies = []
@@ -157,7 +158,35 @@ class Controller(QObject):
 
     @Property(bool, notify=changed)
     def downloaded(self):
-        return all((models.ROOT / Path(f).name).is_file() for f in models.FILES)
+        return models.installed()
+
+    @Property("QVariantList", notify=changed)
+    def voicePacks(self):
+        return self.voice_packs
+
+    @Slot()
+    def refreshVoices(self):
+        self.voice_packs = models.catalog()
+        self.changed.emit()
+
+    @Slot(QUrl)
+    def importVoice(self, url):
+        if self.work or not url.isLocalFile():
+            return
+        self.work = "import"
+        self.voice_import = self.executor.submit(models.import_folder, Path(url.toLocalFile()))
+        self.changed.emit()
+
+    def finish_import(self):
+        future, self.voice_import = self.voice_import, None
+        self.work = ""
+        self.refreshVoices()
+        try:
+            name = future.result()
+            self.choose("speaker", name)
+            self.message.emit(f"已导入 {name}，保存设置后用于制作")
+        except (ValueError, OSError) as exc:
+            self.message.emit(f"导入失败 · {exc}")
 
     @Property("QVariantList", notify=diskChanged)
     def space(self):
@@ -171,7 +200,13 @@ class Controller(QObject):
     def choose(self, key, value):
         if self.draft.get(key) == value:
             return
-        self.draft = pref.checked({**self.draft, key: value})
+        changes = {key: value}
+        if key == "speaker":
+            pack = next((p for p in self.voice_packs if p["name"] == value), None)
+            if not pack or not pack["tones"]:
+                return
+            changes["tone"] = pack["tones"][0]
+        self.draft = pref.checked({**self.draft, **changes})
         self.changed.emit()
 
     @Slot()
@@ -200,6 +235,7 @@ class Controller(QObject):
                 path = assets.BASE
             elif key == "model":
                 path = models.ROOT
+                path.mkdir(parents=True, exist_ok=True)
             elif key == "root":
                 path = pref.ROOT
             else:
@@ -303,29 +339,22 @@ class Controller(QObject):
 
     @Slot(str)
     def run(self, key):
-        if self.work == "remove-videos":
+        if self.work in ("remove-videos", "import"):
             return
         if self.process:
-            if key == self.work and key in models.SPEAKERS:
+            if key == self.work and key == "preview":
                 self.process.stdin.close()
                 self.work = "stopping"
                 self.changed.emit()
             return
-        if key in models.SPEAKERS:
-            module, args = "manim_teacher.preview", [key, "--controlled"]
+        if key == "preview":
+            module, args = "manim_teacher.preview", [self.draft["speaker"], self.draft["tone"], "--controlled"]
         elif key.startswith("final-"):
             module, args = "manim_teacher.videos", [key[6:]]
             if not self.keepPreview:
                 args.append("--delete-preview")
         elif key == "clear-cache":
             module, args = "manim_teacher.assets", ["--clean"]
-        elif key == "model":
-            module, args = "manim_teacher.models", ["--with-runtime"]
-        elif key == "remove-model":
-            if any((pref.ROOT / "output").glob("*/*/.busy")):
-                self.message.emit("还有制作任务，请稍后再移除")
-                return
-            module, args = "manim_teacher.models", ["--remove"]
         else:
             return
         try:
@@ -335,7 +364,7 @@ class Controller(QObject):
                     module,
                     args,
                     stdin=subprocess.PIPE
-                    if key in models.SPEAKERS
+                    if key == "preview"
                     else subprocess.DEVNULL,
                     stdout=f,
                     stderr=f,
@@ -349,6 +378,8 @@ class Controller(QObject):
         if self.job:
             self.poll_job()
             return
+        if self.voice_import is not None and self.voice_import.done():
+            self.finish_import()
         if self.transfer is not None and self.transfer.done():
             self.finish_transfer()
         if self.scanner and self.scanner.poll() is not None:
@@ -372,10 +403,6 @@ class Controller(QObject):
                 self.refreshVideos()
             elif self.work == "clear-cache":
                 self.message.emit("已清除安装与配音缓存")
-            elif self.work == "model":
-                self.message.emit("语音包已校验")
-            elif self.work == "remove-model":
-                self.message.emit("已移除共享语音包")
             if self.work == "clear-cache" or self.work.startswith("final-"):
                 self.scan()
             self.work = ""
@@ -414,7 +441,7 @@ class Controller(QObject):
 
     def cleanup(self):
         self.executor.shutdown(wait=False, cancel_futures=True)
-        if self.process and self.work in models.SPEAKERS:
+        if self.process and self.work == "preview":
             self.process.stdin.close()
         if self.scanner and self.scanner.poll() is None:
             self.scanner.kill()

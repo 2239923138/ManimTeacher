@@ -12,11 +12,11 @@ def test_overrides(monkeypatch, tmp_path):
     monkeypatch.setattr(prefs, "FILE", tmp_path / "prefs.json")
     assert prefs.load()["voice"] == "ask"
     prefs.save(
-        {"voice": "on", "progress": True, "subtitles": "burn", "speaker": "zm_010"}
+        {"voice": "on", "progress": True, "subtitles": "burn", "speaker": "测试", "tone": "平静"}
     )
     saved = prefs.load()
-    actual = prefs.resolve(saved, False, False, False, "zf_001")
-    assert actual == dict(voice=False, progress=False, burn=False, speaker="zf_001")
+    actual = prefs.resolve(saved, False, False, False, "派蒙")
+    assert actual == dict(voice=False, progress=False, burn=False, speaker="派蒙", tone=None)
     assert prefs.load() == saved
     for item in ({"voice": True}, {"progress": 1}, {"learner": "test"}):
         with pytest.raises(ValueError):
@@ -54,7 +54,7 @@ def test_ffmpeg_progress(tmp_path):
     assert details(tmp_path, state)["progress"]["done"] == 100
 
 
-@pytest.mark.parametrize("mode", ["silent", "kokoro"])
+@pytest.mark.parametrize("mode", ["silent", "gpt-sovits"])
 def test_stage_weights(mode):
     spoken = mode != "silent"
     order = ["validating", "voicing" if spoken else "reading", "rendering",

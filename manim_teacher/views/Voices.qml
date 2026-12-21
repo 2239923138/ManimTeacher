@@ -1,216 +1,154 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 
 Column {
     id: root
     required property var backend
-    property bool expanded: true
+    property bool expanded: false
+    readonly property bool compact: width < 600 || Window.height < 750
+    readonly property var packs: backend.voicePacks
+    readonly property var ready: packs.filter(p => p.tones.length > 0)
+    readonly property var selected: packs.find(p => p.name === backend.values.speaker)
+    readonly property var tones: selected ? selected.tones : []
+    readonly property bool valid: tones.includes(backend.values.tone)
+    readonly property bool playing: backend.busy === "preview"
+    readonly property string summary: !backend.downloaded ? "未配置推理环境" :
+        !selected ? (ready.length ? "请选择语音包" : "请导入语音包") :
+        !valid ? "请检查语音包或语气" :
+        selected.name + "   ·   " + selected.version + "   ·   " + toneName(backend.values.tone)
+    function toneName(key) { return key === "说话" ? "正常说话" : key }
+
+    Component.onCompleted: backend.refreshVoices()
     Sheet {
         width: parent.width
         height: 44
-        Type {
-            text: "语音包"
-            strong: true
-            size: 18
-        }
+        Type { text: "语音引擎"; strong: true; size: 18 }
     }
     Sheet {
-        id: pack
         width: parent.width
-        height: 90
+        height: root.compact ? 76 : 90
         interactive: true
-        objectName: "kokoro"
+        objectName: "gpt-sovits"
         Column {
             anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 98
             spacing: 6
-            Type {
-                text: "Kokoro 中文 1.1"
-                strong: true
-                size: 17
-            }
-            Type {
-                text: root.backend.busy === "model" ? "正在下载并校验…" : root.backend.busy === "remove-model" ? "正在移除…" : root.backend.downloaded ? "已安装   ·   普通话   ·   2 个音色" : "可下载   ·   约 340 MB"
-                size: 15
-                color: "#646e73"
-            }
+            Type { text: "GPT-SoVITS"; strong: true; size: 17 }
+            Type { width: parent.width; text: root.summary; size: 15; color: "#646e73" }
         }
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: function (mouse) {
-                if (mouse.button === Qt.RightButton)
-                    menu.popup(pack, mouse.x, mouse.y);
-                else
-                    root.expanded = !root.expanded;
-            }
+            onClicked: root.expanded = !root.expanded
         }
-        Row {
+        ActionButton {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            spacing: 12
-            ActionButton {
-                visible: !root.backend.downloaded
-                text: "下载语音包"
-                enabled: !root.backend.busy
-                onClicked: confirm.open()
-            }
-            ActionButton {
-                objectName: "expandVoice"
-                text: root.expanded ? "收起" : "展开"
-                quiet: true
-                onClicked: root.expanded = !root.expanded
-            }
-        }
-        SoftMenu {
-            id: menu
-            MenuItem {
-                text: root.backend.downloaded ? "校验与修复" : "下载语音包"
-                enabled: !root.backend.busy
-                onTriggered: confirm.open()
-            }
-            MenuItem {
-                text: "打开模型目录"
-                enabled: root.backend.downloaded
-                onTriggered: root.backend.resource("model", "open")
-            }
-            MenuItem {
-                text: "移除共享语音包"
-                enabled: root.backend.downloaded && !root.backend.busy
-                onTriggered: removeModel.open()
-            }
+            objectName: "expandVoice"
+            text: root.expanded ? "收起" : "展开"
+            quiet: true
+            onClicked: root.expanded = !root.expanded
         }
     }
-
     Sheet {
         width: parent.width
-        height: root.expanded ? details.implicitHeight + 44 : 0
+        height: root.expanded ? details.implicitHeight + 2 * details.y : 0
         clip: true
         Behavior on height {
-            NumberAnimation {
-                duration: 190
-                easing.type: Easing.OutCubic
-            }
+            NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
         }
-        Rectangle {
-            anchors.fill: parent
-            color: "#f6f9f9"
-        }
+        Rectangle { anchors.fill: parent; color: "#f6f9f9" }
         Column {
             id: details
             x: 24
-            y: 22
+            y: root.compact ? 14 : 22
             width: parent.width - 48
-            spacing: 20
+            spacing: root.compact ? 9 : 14
             enabled: root.expanded
             Item {
                 width: parent.width
                 height: 38
-                Type {
-                    text: "默认音色"
-                    anchors.verticalCenter: parent.verticalCenter
-                    strong: true
-                }
+                Type { text: "语音包"; anchors.verticalCenter: parent.verticalCenter; strong: true }
                 SelectBox {
                     objectName: "speaker"
                     anchors.right: parent.right
-                    options: [["zf_001", "中文女声"], ["zm_010", "中文男声"]]
+                    width: Math.min(260, parent.width - 116)
+                    options: root.ready.map(p => [p.name, p.name + "  ·  " + p.version])
+                    enabled: options.length > 0 && !root.backend.busy
                     value: root.backend.values.speaker
                     onPicked: choice => root.backend.choose("speaker", choice)
                 }
             }
-            Rectangle {
+            Item {
                 width: parent.width
-                height: 1
-                color: "#dfe5e6"
-            }
-            Column {
-                width: parent.width
-                spacing: 10
-                Type {
-                    text: "试听文本"
-                    strong: true
-                }
-                Type {
-                    text: root.backend.sentence
-                    width: parent.width
-                    color: "#556268"
-                    wrapMode: Text.Wrap
-                    lineHeight: 1.3
+                height: 38
+                Type { text: "参考语气"; anchors.verticalCenter: parent.verticalCenter; strong: true }
+                SelectBox {
+                    objectName: "tone"
+                    anchors.right: parent.right
+                    width: Math.min(260, parent.width - 116)
+                    options: root.tones.map(t => [t, root.toneName(t)])
+                    enabled: options.length > 0 && !root.backend.busy
+                    value: root.backend.values.tone
+                    onPicked: choice => root.backend.choose("tone", choice)
                 }
             }
-            Row {
-                spacing: 12
-                Repeater {
-                    model: ["zf_001", "zm_010"]
-                    ActionButton {
-                        id: sample
-                        required property string modelData
-                        required property int index
-                        objectName: "listen_" + index
-                        property bool playing: root.backend.busy === modelData
-                        text: playing ? "停止试听" : index === 0 ? "试听女声" : "试听男声"
-                        glyph: playing ? "stop" : "play"
-                        enabled: root.backend.downloaded && (!root.backend.busy || playing)
-                        onClicked: root.backend.run(modelData)
-                    }
+            Type {
+                width: parent.width
+                size: 14
+                color: "#965526"
+                wrapMode: Text.Wrap
+                visible: text.length > 0
+                text: root.packs.filter(p => p.error).map(p => p.name + " · " + p.error).join("\n")
+            }
+            Flow {
+                width: parent.width
+                spacing: 8
+                ActionButton {
+                    objectName: "importVoice"
+                    text: root.backend.busy === "import" ? "正在导入…" : "导入语音包"
+                    enabled: !root.backend.busy
+                    onClicked: chooser.open()
                 }
+                ActionButton {
+                    text: "打开语音包目录"
+                    quiet: true
+                    onClicked: root.backend.resource("model", "open")
+                }
+                ActionButton {
+                    objectName: "refreshVoices"
+                    text: "刷新"
+                    quiet: true
+                    onClicked: root.backend.refreshVoices()
+                }
+            }
+            Rectangle { width: parent.width; height: 1; color: "#dfe5e6" }
+            Item {
+                width: parent.width
+                height: 38
+                Type { text: "试听文本"; strong: true; anchors.verticalCenter: parent.verticalCenter }
+                ActionButton {
+                    anchors.right: parent.right
+                    objectName: "listen"
+                    text: root.playing ? "停止试听" : root.backend.busy === "stopping" ? "正在停止…" : "试听"
+                    glyph: root.playing ? "stop" : "play"
+                    enabled: root.playing || (root.valid && root.backend.downloaded && !root.backend.busy)
+                    onClicked: root.backend.run("preview")
+                }
+            }
+            Type {
+                text: root.backend.sentence
+                width: parent.width
+                color: "#556268"
+                wrapMode: Text.Wrap
+                lineHeight: 1.3
             }
         }
     }
-    SoftDialog {
-        id: removeModel
-        title: "移除共享语音包？"
-        Column {
-            spacing: 18
-            Type {
-                width: 380
-                wrapMode: Text.Wrap
-                text: "两种音色共用这个模型。移除后需要重新下载才能配音或试听。已有成片、缓存和偏好会保留。"
-            }
-            Row {
-                spacing: 10
-                anchors.right: parent.right
-                ActionButton {
-                    text: "取消"
-                    onClicked: removeModel.close()
-                }
-                ActionButton {
-                    text: "确认移除"
-                    primary: true
-                    onClicked: {
-                        root.backend.run("remove-model");
-                        removeModel.close();
-                    }
-                }
-            }
-        }
-    }
-    SoftDialog {
-        id: confirm
-        title: "安装或修复语音包"
-        Column {
-            spacing: 18
-            Type {
-                width: 380
-                wrapMode: Text.Wrap
-                text: "将用 uv 安装缺失的语音依赖，按需从 Hugging Face 下载约 340 MB 文件并校验。"
-            }
-            Row {
-                spacing: 10
-                anchors.right: parent.right
-                ActionButton {
-                    text: "取消"
-                    onClicked: confirm.close()
-                }
-                ActionButton {
-                    text: "继续"
-                    primary: true
-                    onClicked: {
-                        root.backend.run("model");
-                        confirm.close();
-                    }
-                }
-            }
-        }
+    FolderDialog {
+        id: chooser
+        title: "选择含 .ckpt、.pth 和参考录音的语音包文件夹"
+        onAccepted: root.backend.importVoice(selectedFolder)
     }
 }

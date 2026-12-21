@@ -10,7 +10,7 @@ from contextlib import ExitStack
 from math import ceil
 from pathlib import Path
 
-from . import audio, preferences, progress, subtitles, timing, validation
+from . import audio, gsv, models, preferences, progress, subtitles, timing, validation
 
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = ROOT / "jobs"
@@ -152,6 +152,7 @@ def build_video(
     reuse_job=None,
     timeouts=None,
     _job=None,
+    tone=None,
 ):
     job = _job or uuid.uuid4().hex
     folder = JOBS / job
@@ -222,7 +223,7 @@ def build_video(
             if mock
             else ((engine or cfg["voice"]["engine"]) if enabled else "silent")
         )
-        if mode not in ("windows", "kokoro", "mock", "silent"):
+        if mode not in (models.ENGINE, "mock", "silent"):
             raise ValueError("Voice engine unavailable")
         state.update(mode=mode, burn_in=burn)
         if reuse_job:
@@ -256,7 +257,7 @@ def build_video(
         if reuse_job:
             previous, old = published(reuse_job, project, quality)
             mode = old["mode"]
-            for key in ("mode", "voice_used", "speaker", "title", "cue_count",
+            for key in ("mode", "voice_used", "speaker", "tone", "model_version", "title", "cue_count",
                         "sync_level", "preview_job", "warnings"):
                 if key in old:
                     if key == "warnings":
@@ -276,36 +277,34 @@ def build_video(
             if t["fps"] != fps or t["total_frames"] != old["total_frames"]:
                 raise ValueError("Source timeline does not match manifest")
         else:
-            spoken = mode in ("windows", "kokoro")
-            opts = cfg["voice"]
-            opts["speaker"] = speaker or (
-                "Microsoft Huihui Desktop" if mode == "windows" else opts["speaker"]
-            )
+            spoken = mode == models.ENGINE
+            opts = dict(cfg["voice"])
+            if spoken:
+                opts["speaker"] = speaker or opts["speaker"]
+                opts["tone"] = tone or (None if speaker else opts.get("tone"))
             state["cue_count"] = len(plan)
             if mode != "silent":
                 progress.report(folder, "voicing", 0, len(plan))
             stage("reading" if mode == "silent" else "voicing")
-            if mode == "kokoro":
-                write(
-                    folder / "voice_request.json", dict(plan=plan, options=opts, ffmpeg=ff)
-                )
-                run(
-                    [sys.executable, "-m", "manim_teacher.kokoro", folder],
-                    dict(os.environ, PYTHONPATH=str(ROOT), PYTHONUTF8="1"),
-                )
+            if spoken:
+                models.select(opts["speaker"], opts["tone"])
+                write(folder / "voice_request.json", dict(plan=plan, options=opts))
+                run(gsv.command(folder), gsv.environment())
                 response = read(folder / "voice_response.json")
                 plan, hits = response["plan"], response["hits"]
+                state.update(speaker=opts["speaker"], tone=response["tone"],
+                             model_version=response["version"])
+                if any(c["anchors"] for c in plan.values()):
+                    state["warnings"].append("GPT-SoVITS 使用实测音频时长，句内书签和字幕切换时间为估算值。")
             else:
-                hits = audio.voices(plan, mode, opts, folder, ROOT / "cache/voice", ff, run)
-            sync = {"windows": "native_bookmark", "kokoro": "model_duration"}.get(
-                mode, "estimated"
-            )
+                audio.unvoiced(plan, mode, folder)
+                hits = []
             state.update(
                 voice_used=spoken,
                 cache_hits=hits,
                 sync_level="pcm"
                 if spoken and not any(c["anchors"] for c in plan.values())
-                else sync,
+                else "estimated",
             )
             if mode == "mock":
                 state["warnings"].append("No spoken audio. Markers estimated.")
@@ -351,7 +350,7 @@ def build_video(
             if len(movies) != 1 or t["fps"] != fps or t["total_frames"] <= 0:
                 raise RuntimeError("Invalid render outputs")
             shutil.move(movies[0], folder / "silent.mp4")
-            state["speaker"] = opts["speaker"] if spoken else None
+            state.setdefault("speaker", None)
             state["warnings"].extend(t.get("layout_warnings", []))
             for row in t["cues"]:
                 extra = row.get("overrun_frames", 0)

@@ -2,6 +2,12 @@
 
 更新于 2026-12-21 · [运行说明](../README.md) · [教学分镜](01-creative.md) · [同步实验](05-sync.md) · [资源包设计](06-packages.md)
 
+## 2026-12-21 GPT-SoVITS 配音
+
+GPT-SoVITS 是唯一配音引擎。管理中心「语音」默认收起，支持导入、选择、试听本地包和切换语气。旧音色偏好读取时迁移为派蒙的正常说话语气，保留配音开关。环境要求与命令见[语音与同步](../README.md#语音与同步)。
+
+[模型目录](../manim_teacher/models.py)负责本地发现与导入。[推理子进程](../manim_teacher/gsv.py)与管理中心、MCP 分开运行。IP 示例已用派蒙 V2 通过真实 MCP 完成 11 段配音和 480p15 预览，未查看成片。后续词首定位从 `gsv.synthesize` 的段内估算衔接。当前 `samples` 为混音采样数，`anchors` 与分句时刻只作估算。
+
 ## 2026-12-21 长课制作
 
 改动前本地标签为 `before-long-video-20261221`。新用法见 [运行说明](../README.md#长课预检与重新合成) 和 [后台任务协议](03-service.md)。新增静态预检、Cue 剩余时长、手动布局检查、可选混排估时、后台制作、分阶段超时、历史母版重新合成、工程导出和预览关联。CLI 进度窗继承用户偏好。创作参考增加常见问题、连续动画和调试指南。
@@ -46,39 +52,3 @@
 - **验证记录**　32 项自动化测试通过，覆盖时间轴、偏好、150% 缩放下的桌面交互、制作进度和资源管理。独立短工程已跑通预览转成品，通过渲染日志和时间轴确认 1080p60。该次测试替换了弹窗启动函数，置顶和动画由离屏 Qt 测试单独覆盖。系统回收站和 uv 清理命令均使用独立临时目录实测。另在临时目录实测了三个资源的 GitHub 下载、校验与卸载。已有一次 Kokoro 女声的 480p15 IP 预览成功记录，时长约 45.53 秒，使用外挂字幕。该次构建命中了语音缓存，不能用作推理速度基准。
 
 从仅含仓库文件的目录运行测试时，预期有 31 项通过、1 项跳过。`tests/test_sync.py` 中的 `test_published` 依赖已生成的 IP 预览清单，首次构建后再运行即可覆盖这一项。
-
-## 中文 TTS 对比暂缓
-
-当前基线是 **Kokoro 中文 1.1**，通过 ONNX Runtime 在 CPU 上推理，支持女声 `zf_001` 和男声 `zm_010`。之前的反馈是部分语句听起来像逐字念。Windows Huihui 仅作历史对照。GPT-SoVITS、IndexTTS2、CosyVoice 都是候选，目前没有本项目的性能排名。若恢复对比，先提供同文 WAV 和实测数据，由使用者试听，再决定是否更换默认引擎。
-
-### 语音与同步的交接点
-
-1. [timing.py](../manim_teacher/timing.py) 的 `prepare` 读取讲稿，区分显示文本 `text` 和朗读文本 `spoken_text`。没有显式 `captions` 时，`auto_captions` 根据标点和长度规划短字幕，显示稿和朗读稿不匹配时可能保留整段。
-2. [kokoro.py](../manim_teacher/kokoro.py) 的 `synthesize` 对每个 cue 的朗读文本整体合成一次，多个字幕段共用连续波形。跨 cue 仍分次合成。当前通过模型输出的音素时长定位短句和动作书签，统一到 48 kHz 单声道 PCM。尚未独立测量实际发音词首误差。
-3. [scene.py](../manim_teacher/scene.py) 用 `narrate` 和 `wait_until` 编排动作，[pipeline.py](../manim_teacher/pipeline.py) 按实际写出的帧生成时间轴、字幕和混音。若新模型只返回波形，需要另测中文强制对齐。保留原始连续音频，记录书签来源和失败项，避免用字符比例代替真实词首测量。
-4. [preview.py](../manim_teacher/preview.py) 提供统一试听文案和现有合成入口。当前可选音色也写在 `preferences.py`、`models.py` 和 `views/Voices.qml`，接入正式引擎时再联动调整。
-
-### 恢复语音测试时的操作
-
-在项目根目录使用 PowerShell。新环境先运行 `.\setup.cmd --voice`。已有环境可直接校验本地 Kokoro 文件并试听。下面两条试听命令会播放声音。
-
-~~~powershell
-$py = '.runtime\Scripts\python.exe'
-& $py -c "from manim_teacher.models import prepare; prepare()"
-& $py -m manim_teacher.preview zf_001
-& $py -m manim_teacher.preview zm_010
-~~~
-
-统一短文为「你好，欢迎来到今天的课堂。让我们从一个简单的问题开始，一步一步找到答案。」另用 [IP 讲稿](../examples/ip/narration.json) 的 `ask`、`choice`、`end`、`first` 和 `recap` 检查疑问语气、长句停顿、IP/MAC 的读法及重复词定位。加入一段包含多个短句的连贯讲解，保留各候选实际使用的朗读文本和音色配置。
-
-- 给候选模型使用独立环境。记录版本、精度、是否使用参考音频及其授权来源。对照测试保持文本、音量和语速尽量一致。
-- 把模型加载、首次推理、热启动推理分开计时。热启动保持模型已加载，关闭成品音频缓存，至少重复三次。记录生成秒数、音频秒数、实时率（推理秒数除以音频秒数）、峰值显存、是否溢出及回退方式。下载时间单列。
-- 先听连贯性、停顿和术语读法，再检查「网关」和第二个「目的」等词首。保留一份无声回归。只有入选模型才需要继续做端到端 IP 低清预览。详细指标见[同步实验](05-sync.md)。
-
-~~~powershell
-& $py -m pytest -q
-& $py -m manim_teacher build ip --mode silent --no-burn
-& $py -m manim_teacher build ip --mode kokoro --speaker zf_001 --no-burn
-~~~
-
-查看 `output/ip/preview/latest.json` 获取最近一次成功构建的产物路径。逐次记录在 `jobs/<job_id>/`。模型权重、缓存、个人偏好、试听音频和视频产物均留在本地。

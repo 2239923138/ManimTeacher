@@ -10,7 +10,7 @@
 
 创作规则维护在 [SKILL.md](skills/manim-teacher/SKILL.md) 和同目录的 [references](skills/manim-teacher/references) 中。修改创作流程时，可用 [勾股定理](examples/pythagoras_v2) 检查几何推导、先问后答和持续强调，用 [IP 第一跳](examples/ip) 检查地址来源与书签同步。构建服务只执行已有场景。评估 Skill 改动时应另建工程，用相同题目和渲染设置重新创作，保留原版供对照。
 
-默认由 Agent 先确认是否配音。启用配音时使用 Kokoro 中文 1.1 与模型音素时长，Windows Huihui 仅作为对照。默认提供同名外挂 ASS，保留 SRT 与可选烧录。Qt Quick 管理中心默认打开视频管理，另有用户偏好、资源包、语音与关于，支持从 GitHub 获取固定版本的 SVG 示例和 list_resources 查询。MCP 制作进度窗按偏好弹出，管理中心「制作成品」始终请求置顶进度窗。版本关联、回收站删除和缓存清理规则见[管理中心 UI](docs/06-packages.md#4-管理中心-ui)。发布目标包括便捷安装的 MCP 和 Skill。
+默认由 Agent 先确认是否配音。启用配音时使用 GPT-SoVITS，按实测段长安排语音，句内标记暂时估算。默认提供同名外挂 ASS，保留 SRT 与可选烧录。Qt Quick 管理中心默认打开视频管理，另有用户偏好、资源包、语音与关于，支持从 GitHub 获取固定版本的 SVG 示例和 list_resources 查询。MCP 制作进度窗按偏好弹出，管理中心「制作成品」始终请求置顶进度窗。版本关联、回收站删除和缓存清理规则见[管理中心 UI](docs/06-packages.md#4-管理中心-ui)。发布目标包括便捷安装的 MCP 和 Skill。
 
 - [运行入口](README.md)及[同步试验记录](docs/05-sync.md)。Windows CLI 与 MCP 共享构建函数。无声、测试音和本地中文 TTS 均已生成 480p15 样例。正式版、语音词首人工对照与完整课程仍待验证。
 - 将语音原生采样率与混音采样率分开。用原生格式采集书签，统一到混音样本位置，拒绝越界、丢失和乱序。只收短数字零尾部。语音缓存保留原始时长和书签，裁剪在命中后执行。

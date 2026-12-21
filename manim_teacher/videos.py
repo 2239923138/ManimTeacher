@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 
-from . import pipeline
+from . import models, pipeline, preferences
 
 CLEANUP_FAILED = 3
 
@@ -82,6 +82,7 @@ def catalog():
                     project=project.name, job=folder.name, quality=quality,
                     date=datetime.fromtimestamp(stamp / 1e9).strftime("%Y-%m-%d  %H:%M:%S"),
                     size=f"{size / 1048576:.1f} MB",
+                    legacyVoice=data.get("mode") in ("kokoro", "windows"),
                     sound="测试音" if data.get("mode") == "mock" else
                           "有配音" if data.get("voice_used") else "无配音",
                 )))
@@ -172,7 +173,7 @@ def preview_intermediates(row):
                 raise ValueError("预览渲染目录中有额外文件")
         files.append(media)
     mode = data.get("mode")
-    if mode in ("windows", "kokoro", "mock"):
+    if mode in ("windows", "kokoro", models.ENGINE, "mock"):
         plan_path = folder / "plan.json"
         if redirected(plan_path):
             raise ValueError("预览配音路径异常")
@@ -198,10 +199,14 @@ def produce(job, *, delete_preview=False):
         raise ValueError("预览已不存在")
     data = inspect(locate(row))
     mode = data["mode"]
-    if mode not in ("windows", "kokoro", "silent", "mock"):
+    if mode in ("windows", "kokoro"):
+        prefs = preferences.load()
+        mode = models.ENGINE
+        data.update(speaker=prefs["speaker"], tone=prefs["tone"])
+    if mode not in (models.ENGINE, "silent", "mock"):
         raise ValueError("无法识别配音设置")
     result = pipeline.build_video(
-        row["project"], quality="final", voice=mode in ("windows", "kokoro"),
+        row["project"], quality="final", voice=mode == models.ENGINE, tone=data.get("tone"),
         engine=mode, mock=mode == "mock", speaker=data.get("speaker"),
         burn=data["burn_in"], show_progress=True, preview_job=job,
     )

@@ -44,9 +44,9 @@ def reading_units(text, mode):
     return positions
 
 
-def estimate(c):
+def estimate(c, samples=None):
     units = reading_units(c["spoken_text"], c.get("reading_mode", "uniform"))
-    n = max(1, round(RATE * c["reading"]))
+    n = samples or max(1, round(RATE * c["reading"]))
     c.update(source="estimated", anchors={
         key: round(n * units[offset] / units[-1]) for key, offset in c["offsets"].items()
     })

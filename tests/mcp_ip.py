@@ -25,7 +25,7 @@ async def main():
         if json.loads(prefs.content[0].text)["voice"] == "ask":
             choice = await client.call_tool("build_video", {"project": "ip"})
             assert json.loads(choice.content[0].text)["state"] == "needs_input"
-        res = await client.call_tool("build_video", {"project": "ip", "voice": True})
+        res = await client.call_tool("build_video", {"project": "ip", "voice": True, "show_progress": False})
         print(
             ascii(res.content[0].text)
             if res.isError
@@ -34,6 +34,8 @@ async def main():
         assert not res.isError
         data = json.loads(res.content[0].text)
         assert data["state"] == "succeeded" and data["voice_used"]
+        assert data["mode"] == "gpt-sovits" and data["tone"] and data["speaker"]
+        assert data["sync_level"] == "estimated"
         status = await client.call_tool("get_status", {"job_id": data["job_id"]})
         assert json.loads(status.content[0].text) == data
         assert all(Path(f).is_file() for f in data["artifacts"].values())

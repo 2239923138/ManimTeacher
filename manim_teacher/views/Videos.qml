@@ -265,7 +265,7 @@ Column {
                 size: 15
                 color: "#52696c"
                 wrapMode: Text.Wrap
-                text: "使用最新工程，沿用预览的配音和字幕设置。"
+                text: library.selected.legacyVoice ? "原配音引擎已停用。成品将使用已保存的 GPT-SoVITS 语音包和语气，沿用预览字幕设置。" : "使用最新工程，沿用预览的配音和字幕设置。"
             }
             Rectangle {
                 width: parent.width

@@ -73,7 +73,8 @@ ComboBox {
         implicitHeight: contentItem.implicitHeight + 8
         margins: 30
         contentItem: ListView {
-            implicitHeight: contentHeight
+            implicitHeight: Math.min(contentHeight, 274)
+            ScrollBar.vertical: ScrollBar { width: 5 }
             model: control.delegateModel
             currentIndex: control.highlightedIndex
             clip: true
