@@ -1,0 +1,319 @@
+{
+  "schema_version": 2,
+  "title": "OSPF 如何选出下一跳",
+  "scene": "OspfMap",
+  "cues": [
+    {
+      "id": "step1",
+      "text": "自治系统内部用 OSPF 选路。A 到 D，直连一定最短吗？",
+      "min_duration": 5.6,
+      "pause_after": 1
+    },
+    {
+      "id": "step2",
+      "text": "黄色数字是链路代价。直连只走一跳，代价却是八。",
+      "min_duration": 4.3,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step3",
+      "text": "经 B 要走两跳，代价加起来却只有四。",
+      "min_duration": 3.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step4",
+      "text": "经 C 的代价是六。所以最短指总代价最小。",
+      "min_duration": 3.9,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step5",
+      "text": "可是 A 只看得到自己的接口，怎么知道 B 到 D 的代价？",
+      "min_duration": 5.6,
+      "pause_after": 1
+    },
+    {
+      "id": "step6",
+      "text": "先让 B 把自己的邻居和出接口代价写成链路状态通告，简称 LSA。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step7",
+      "text": "这里假设双向代价相同。B 的通告先送到 A 和 D。",
+      "min_duration": 4.8,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step8",
+      "text": "A 和 D 再转发给其他邻接路由器。C 收到同一版本两次怎么办？",
+      "min_duration": 5.9,
+      "pause_after": 1
+    },
+    {
+      "id": "step9",
+      "text": "C 只保留一份，不会把重复版本一直转下去。这就叫洪泛。",
+      "min_duration": 5,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step10",
+      "text": "每台都通告自己的局部信息，拼起来就是本区域的链路状态数据库。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step11",
+      "text": "数据库同步后，大家有同一张地图。路由表也会相同吗？",
+      "min_duration": 4.6,
+      "pause_after": 1
+    },
+    {
+      "id": "step12",
+      "text": "各自的起点不同。现在以 A 为根，跑一次 Dijkstra 算法。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step13",
+      "text": "先把直连代价抄过来。还没确定的点里，谁离 A 最近？",
+      "min_duration": 4.8,
+      "pause_after": 1
+    },
+    {
+      "id": "step14",
+      "text": "先确定 C。试试经过 C 到 D，代价从八降到六。",
+      "min_duration": 4.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step15",
+      "text": "六还不能定下来。B 的代价只有二，下一步先确定 B。",
+      "min_duration": 4.8,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step16",
+      "text": "改走 B 到 D，二加二等于四，比六更小。",
+      "min_duration": 3.9,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step17",
+      "text": "沿绿树从 A 走向 D，第一步走向 B。这就是下一跳。",
+      "min_duration": 5,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step18",
+      "text": "现在 B 到 D 的代价从二升到九。A 会马上知道吗？",
+      "min_duration": 5,
+      "pause_after": 1
+    },
+    {
+      "id": "step19",
+      "text": "B 产生更新的通告。A 比较序号，用新版替换旧版。",
+      "min_duration": 4.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step20",
+      "text": "A 重新计算。经 B 变成十一，经 C 仍然是六，直连是八。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step21",
+      "text": "于是下一跳改成 C。其他路由器也会根据新地图重新选路。",
+      "min_duration": 5,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step22",
+      "text": "两台路由器刚连上时，怎么把数据库对齐？看一次点对点交换。",
+      "min_duration": 5.2,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step23",
+      "text": "第一类，双方互发 Hello，发现邻居并持续检查对方是否可达。",
+      "min_duration": 5.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step24",
+      "text": "按课件的例子，每十秒发一次，连续四十秒没收到就判邻居失效。",
+      "min_duration": 5.4,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step25",
+      "text": "第二类，数据库描述分组。双方先交换目录，比较有哪些通告和版本。",
+      "min_duration": 5.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step26",
+      "text": "A 发现自己的版本旧了，就用第三类链路状态请求，向 B 索要详情。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step27",
+      "text": "B 用第四类链路状态更新分组，把完整的通告装进去发给 A。",
+      "min_duration": 5.4,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step28",
+      "text": "A 收到后用第五类分组确认。没有得到确认的通告还要重传。",
+      "min_duration": 5.2,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step29",
+      "text": "等双方需要的记录都补齐，就进入完全邻接状态，记作 Full。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step30",
+      "text": "之后有变化就触发更新，不必等到周期刷新。",
+      "min_duration": 3.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step31",
+      "text": "即使没有变化，路由器通常也会每三十分钟刷新自己发出的通告。",
+      "min_duration": 5.4,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step32",
+      "text": "通告带有三十二位序号。比较同一条通告时，序号较大的更新。",
+      "min_duration": 5.2,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step33",
+      "text": "这五类 OSPF 分组都直接装进 IP 数据报。接收方怎么识别它？",
+      "min_duration": 6.1,
+      "pause_after": 1
+    },
+    {
+      "id": "step34",
+      "text": "看 IP 首部的协议字段。八十九代表 OSPF，别把它当成端口号。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step35",
+      "text": "再看二十四字节的 OSPFv2 首部。类型字段才区分刚才的五类分组。",
+      "min_duration": 6.3,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step36",
+      "text": "如果整个自治系统都要跟踪每条链路的变化，网络越大，开销就越大。",
+      "min_duration": 5.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step37",
+      "text": "把课件里的网络简化一下。三个普通区域，各自维护内部的详细地图。",
+      "min_duration": 5.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step38",
+      "text": "中间是主干区域，编号全零。普通区域之间通过主干交换路由信息。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step39",
+      "text": "R3、R4 和 R7 同时连接主干和普通区域，叫区域边界路由器。",
+      "min_duration": 5.9,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step40",
+      "text": "它们向其他区域通告可达的网段和代价，内部连线的细节留在本区。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step41",
+      "text": "接入主干的都算主干路由器，所以刚才三台也有这个身份。",
+      "min_duration": 4.8,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step42",
+      "text": "R6 还把外部路由引入 OSPF，所以它也是自治系统边界路由器。",
+      "min_duration": 5.9,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step43",
+      "text": "分区减少了洪泛流量和要维护的状态，代价是跨区的信息交换更复杂。",
+      "min_duration": 5.7,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step44",
+      "text": "再把视线缩小到一个共享局域网。六台路由器两两完全邻接，要建多少对？",
+      "min_duration": 6.1,
+      "pause_after": 1
+    },
+    {
+      "id": "step45",
+      "text": "每台连另外五台，同一对算了两次，除以二得到十五对。",
+      "min_duration": 4.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step46",
+      "text": "在广播网络上，可以选出指定路由器 DR 和备用指定路由器 BDR。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step47",
+      "text": "其余四台只需分别和这两台完全邻接，加上它们之间一对，共九对。",
+      "min_duration": 5.6,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step48",
+      "text": "普通路由器仍能互相发现。减少的是完全邻接关系，图中的线代表这种关系。",
+      "min_duration": 6.3,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step49",
+      "text": "DR 代表这个共享网段发布网络通告，列出与它完全邻接的路由器和它自己。",
+      "min_duration": 6.5,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step50",
+      "text": "最后回到开头。如果直连代价也降到四，会怎样？",
+      "min_duration": 4.1,
+      "pause_after": 1
+    },
+    {
+      "id": "step51",
+      "text": "直达和经 B 都是四。设备支持等价多路径时，可以用两条路分担流量。",
+      "min_duration": 6.1,
+      "pause_after": 0.18
+    },
+    {
+      "id": "step52",
+      "text": "记住这条线索。洪泛让区域内的地图一致，每台再从自己出发算下一跳。",
+      "min_duration": 5.9,
+      "pause_after": 0.18
+    }
+  ]
+}

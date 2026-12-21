@@ -1,0 +1,298 @@
+{
+  "schema_version": 2,
+  "title": "路由器内部的一次转发",
+  "scene": "RouterLab",
+  "reading_mode": "mixed",
+  "cues": [
+    {
+      "id": "enter",
+      "text": "路由器连接不同的网络。分组 A 进了第一个输入端口。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "guess",
+      "text": "看目的地址，能直接猜出它该走哪个出口吗？",
+      "min_duration": 4,
+      "pause_after": 1.35
+    },
+    {
+      "id": "control",
+      "text": "先看控制平面。多台路由器通过路由协议交换信息。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "route",
+      "text": "路由算法选出路径。路由表记下去这个网络的下一跳 IP。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "derive",
+      "text": "结合本机接口和邻居信息，生成转发时能用的表项。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "lookup",
+      "text": "这里前 24 位相同，目的地址匹配这一行。",
+      "min_duration": 4,
+      "pause_after": 0.28
+    },
+    {
+      "id": "forward",
+      "text": "查到出口 O2，交换结构就把 A 搬到第二个输出端口。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "scope",
+      "text": "路由选择决定怎么走，转发只管眼前这一台的这一跳。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "bits",
+      "text": "沿着输入端口往里看，物理层先从线路接收比特。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "strip",
+      "text": "链路层检查帧，再剥掉这一跳的帧首和帧尾。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "data",
+      "text": "留下的 IP 数据报交给网络层，按目的地址查转发表。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "special",
+      "text": "如果收到的是发给本机的路由更新，就交给路由选择处理机。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "output",
+      "text": "交换结构把 A 送到输出队列。现在轮到它上线路了。",
+      "min_duration": 4.8,
+      "pause_after": 0.28
+    },
+    {
+      "id": "wrap",
+      "text": "链路层加上新帧首和帧尾，物理层把比特发出去。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "queue",
+      "text": "假设 A 还没发完，后面又来了三个分组。",
+      "min_duration": 4.5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "full",
+      "text": "三个缓存位置都满了。这时再来一个 E，怎么办？",
+      "min_duration": 4,
+      "pause_after": 1.35
+    },
+    {
+      "id": "drop",
+      "text": "按课件的队尾丢弃策略，刚到的 E 被丢弃。",
+      "min_duration": 4,
+      "pause_after": 0.28
+    },
+    {
+      "id": "drain",
+      "text": "等 A 发完，队首的 B 才能出队，空位随之出现。",
+      "min_duration": 4.6,
+      "pause_after": 0.28
+    },
+    {
+      "id": "mem",
+      "text": "把中间的交换结构放大。早期方案让处理机参与每次转发。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "interrupt",
+      "text": "输入端口发出中断，通知处理机，再把 A 写入存储器。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "read",
+      "text": "处理机查到出口 O2，再读出 A，复制到输出缓存。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "two",
+      "text": "搬完一个分组，一写一读，共占两次存储器带宽。",
+      "min_duration": 4,
+      "pause_after": 0.28
+    },
+    {
+      "id": "budget",
+      "text": "假设分组等长，每秒有八次整包读写机会。试着分一分。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "pairs",
+      "text": "两次配成一组。八次访问，理想情况下最多搬四个分组。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "limit",
+      "text": "换成每秒 M 次访问，理想上限是 M 除以二。",
+      "min_duration": 4.5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "overhead",
+      "text": "按课件模型，中断、查表还要花时间，实际交换速率更低。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "bus",
+      "text": "第二种方案用共享总线，搬分组无需处理机逐个干预。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "busask",
+      "text": "A 去第二个出口，B 去第三个。出口不同，能同时走吗？",
+      "min_duration": 5,
+      "pause_after": 1.35
+    },
+    {
+      "id": "busy",
+      "text": "A 先占用总线。即使第三个出口空着，B 也得在输入端等。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "free",
+      "text": "总线空闲，B 才能上去。所有端口共享这一条通道的带宽。",
+      "min_duration": 5.5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "grid",
+      "text": "纵横交换把每个输入接到一条横线，每个输出接到一条竖线。",
+      "min_duration": 5.4,
+      "pause_after": 0.28
+    },
+    {
+      "id": "nodes",
+      "text": "两边各有 N 个端口，就有 2N 条线、N² 个交叉点。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "select",
+      "text": "还是让 A 去 O2。沿第一行找到第二列，接通这个交叉点。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "second",
+      "text": "B 要去 O3，接通第二行第三列。两条路径会互相挡住吗？",
+      "min_duration": 5.4,
+      "pause_after": 1.35
+    },
+    {
+      "id": "cross",
+      "text": "看白圈。这里的交叉点没接通，横线和竖线各走各的。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "parallel",
+      "text": "两个输入使用不同的输出，所以 A 和 B 能同时通过。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "third",
+      "text": "在 O2 释放之前，第三行的 C 也想去 O2。它能走吗？",
+      "min_duration": 5,
+      "pause_after": 1.35
+    },
+    {
+      "id": "conflict",
+      "text": "第二列还在使用中，C 必须留在输入端排队。",
+      "min_duration": 4,
+      "pause_after": 0.28
+    },
+    {
+      "id": "release",
+      "text": "等 A 离开，断开旧连接，再把第三行接到第二列。",
+      "min_duration": 5.5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "nonblock",
+      "text": "这就是无阻塞的前提，空闲输入总能接到空闲输出。",
+      "min_duration": 5,
+      "pause_after": 0.28
+    },
+    {
+      "id": "review",
+      "text": "回想存储器方案，为什么带宽要除以二？",
+      "min_duration": 3.8,
+      "pause_after": 1.35
+    },
+    {
+      "id": "answers",
+      "text": "每包都要写入和读出。共享总线则一次只能让一个分组通过。",
+      "min_duration": 5.6,
+      "pause_after": 0.28,
+      "markers": [
+        {
+          "id": "bus",
+          "spoken": "共享总线"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "每包都要写入和读出。"
+        },
+        {
+          "from": "bus",
+          "text": "共享总线则一次只能让一个分组通过。"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "text": "纵横交换要看目标出口是否空闲。到了输出队列，还得看线路能发多快。",
+      "min_duration": 6.5,
+      "pause_after": 0.28,
+      "markers": [
+        {
+          "id": "out",
+          "spoken": "到了输出"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "纵横交换要看目标出口是否空闲。"
+        },
+        {
+          "from": "out",
+          "text": "到了输出队列，还得看线路能发多快。"
+        }
+      ]
+    }
+  ]
+}

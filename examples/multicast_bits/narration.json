@@ -1,0 +1,202 @@
+{
+  "schema_version": 2,
+  "title": "IP多播：从90台主机到低23位映射",
+  "scene": "MulticastBits",
+  "cues": [
+    {
+      "id": "intro",
+      "text": "一台服务器直播，右边三个局域网各有三十位观众。",
+      "min_duration": 5
+    },
+    {
+      "id": "ask",
+      "text": "只看视频中的一个数据包，源头得发几份？",
+      "min_duration": 3.4,
+      "pause_after": 1.3
+    },
+    {
+      "id": "uni",
+      "text": "单播要分别写上每台主机的地址，共发九十份。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "split",
+      "text": "沿着每条分支数，有三十份走向同一个局域网。",
+      "min_duration": 5
+    },
+    {
+      "id": "load",
+      "text": "黄色小包只示意流向，链路旁的数字才是实际份数。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "group",
+      "text": "换成多播，也叫组播。九十位观众都加入同一个组。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "single",
+      "text": "服务器把目的地址写成组地址，共用链路只走一份。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "rep",
+      "text": "三个方向都有组成员。多播路由器在分叉处复制。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "lan",
+      "text": "每台下游路由器只向本地以太网送一个多播帧。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "local",
+      "text": "交换机可向多个端口转发，三十台成员都能接收。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "save",
+      "text": "省下的是重复传输。只看第一段，就少发了八十九份。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "route",
+      "text": "跨网需要路由器支持多播，它们也可以转发普通单播。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "history",
+      "text": "从 1992 年起，人们试验了虚拟多播主干网。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "addr",
+      "text": "源地址标识发送者。组地址只能用作目的地址。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "range",
+      "text": "IPv4 多播使用 D 类地址，首字节从 224 到 239。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "prefix",
+      "text": "看二进制，开头固定为一、一、一、零，余下二十八位。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "question",
+      "text": "只知道目的地址是多播地址，协议字段就一定是 2 吗？",
+      "min_duration": 3.4,
+      "pause_after": 1.2
+    },
+    {
+      "id": "igmp",
+      "text": "协议号 2 代表 IGMP。主机用它报告组成员关系。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "udp",
+      "text": "同一个目的组，承载视频时可以用 UDP，协议号是 17。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "loss",
+      "text": "IP 只尽最大努力交付，加入组也可能丢包。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "icmp",
+      "text": "对发往多播地址的数据报，不应返回 ICMP 差错报文。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "ping",
+      "text": "ping 用的是回显请求。主机可以忽略，也可能回应。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "bits",
+      "text": "回到最后一跳。路由器要把组地址换算成目的 MAC。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "fixed",
+      "text": "以太网地址共四十八位。先固定前三个字节。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "flag",
+      "text": "首字节 01 的最低位为一，表示这是组地址。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "zero",
+      "text": "第四字节的最高位也固定为零，一共固定二十五位。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "low",
+      "text": "把两行最右端对齐，从右往左数二十三位。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "copy",
+      "text": "最后两个字节原样落下，再复制第二字节的低七位。",
+      "min_duration": 5
+    },
+    {
+      "id": "convert",
+      "text": "看 129。二进制最高位的一被舍弃，剩下的值是 1。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "limits",
+      "text": "因此第四字节最大是十六进制的 7F。完整范围如下。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "test",
+      "text": "现在把 129 改成 1。目的 MAC 会改变吗？",
+      "min_duration": 3.4,
+      "pause_after": 1.65
+    },
+    {
+      "id": "same",
+      "text": "改变的恰好是被舍掉的那一位。两组的结果相同。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "five",
+      "text": "组地址开头四位固定，另有五位没有进入 MAC。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "count",
+      "text": "这五位各有两种选择。低二十三位不变时，一共有多少组？",
+      "min_duration": 3.4,
+      "pause_after": 1.05
+    },
+    {
+      "id": "answer",
+      "text": "二的五次方等于三十二。三十二个组地址共用一个 MAC。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "filter",
+      "text": "假设本机只加入左边的组，两个帧都到了网卡。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "ipcheck",
+      "text": "网卡按 MAC 筛选时两帧都能通过。IP 层还要核对组地址。",
+      "min_duration": 3.4
+    },
+    {
+      "id": "end",
+      "text": "左边匹配，交给上层。右边没有加入，在 IP 层丢弃。",
+      "min_duration": 3.4,
+      "pause_after": 1
+    }
+  ]
+}

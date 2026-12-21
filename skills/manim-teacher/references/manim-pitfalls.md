@@ -22,7 +22,7 @@ self.play(UpdateFromAlphaFunc(live, update_scene), run_time=2)
 
 ## 文字、公式和布局
 
-- 中文默认用 `Text("损失", font="Microsoft YaHei")`。公式用 `MathTex(r"2\times x")`，注意 Python 会转义普通字符串中的反斜线。百分号用 `r"\%"`。混排用 `VGroup(label, formula).arrange(RIGHT)`。
+- 普通文字用 `lesson_text("损失 Loss")`，中文宋体，英文和数字 Times New Roman。公式用 `MathTex(r"2\times x")`，注意 Python 会转义普通字符串中的反斜线。百分号用 `r"\%"`。混排用 `VGroup(label, formula).arrange(RIGHT)`。
 - 点坐标写成三维 `[x, y, 0]`。数组判空用 `is None` 或 `.size`。二次贝塞尔可以用 `ParametricFunction(lambda t: (1-t)**2*p0 + 2*(1-t)*t*p1 + t*t*p2, t_range=[0, 1])`，三个点均为 NumPy 向量。
 - 多个独立标签就位后调用 `self.check_layout(loss=loss_label, rate=rate_label)`。默认检查屏幕左右、上沿和字幕区上沿 y = −2.4。可传 `bottom=-2.2` 留更多空白。该值只适合近似估算，字体与播放器都会影响实际字幕。
 - 仅在关键状态检查。外框、内部文字和故意叠放的对象分开检查，或加 `check_overlap=False`。检测基于当前轴对齐边界框，旋转和空心形状可能误报，无法判断实际像素遮挡。

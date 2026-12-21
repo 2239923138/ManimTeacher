@@ -1,0 +1,137 @@
+{
+  "schema_version": 2,
+  "title": "用勾股定理算算能少走几米",
+  "scene": "Pythagoras",
+  "cues": [
+    {
+      "id": "walk",
+      "text": "先向东走四米，再向北走三米。",
+      "min_duration": 4,
+      "markers": [
+        {
+          "id": "turn",
+          "spoken": "再向北"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "先向东走四米，"
+        },
+        {
+          "from": "turn",
+          "text": "再向北走三米。"
+        }
+      ]
+    },
+    {
+      "id": "shortcut",
+      "text": "拐弯走了七米。如果从起点直达终点，要走几米？",
+      "min_duration": 5
+    },
+    {
+      "id": "legs",
+      "text": "先找直角。夹着直角的两条边叫直角边，记作 a 和 b。",
+      "spoken_text": "先找直角。夹着直角的两条边叫直角边，分别用蓝色和绿色标出。",
+      "min_duration": 5
+    },
+    {
+      "id": "hyp",
+      "text": "直角正对着的那条边叫斜边，记作 c。",
+      "spoken_text": "直角正对着的那条边叫斜边，图中用黄色标出。",
+      "min_duration": 4
+    },
+    {
+      "id": "rule",
+      "text": "勾股定理说，两条直角边的平方和，等于斜边的平方。",
+      "min_duration": 5
+    },
+    {
+      "id": "why",
+      "text": "为什么要平方呢？想想看，边长乘自身，算的是什么？",
+      "min_duration": 5
+    },
+    {
+      "id": "pack",
+      "text": "拿四个完全相同的直角三角形，拼在大正方形的四个角上。",
+      "min_duration": 5.5
+    },
+    {
+      "id": "equal",
+      "text": "中间的四条边都是三角形的斜边，所以一样长。",
+      "min_duration": 4.5
+    },
+    {
+      "id": "angles",
+      "text": "看底下这个顶点。两旁的锐角，正好是原三角形的两个锐角，合起来是九十度。",
+      "min_duration": 7
+    },
+    {
+      "id": "square",
+      "text": "平角减去九十度，中间就剩下直角。四个角都一样，所以中间是正方形。",
+      "min_duration": 7
+    },
+    {
+      "id": "copy",
+      "text": "它的面积就是斜边的平方。现在，把整幅图复制一份。",
+      "min_duration": 5
+    },
+    {
+      "id": "move",
+      "text": "右图只转动两块三角形。猜猜剩下的面积会变吗？",
+      "min_duration": 5
+    },
+    {
+      "id": "gaps",
+      "text": "蓝色正方形的边长是 a，绿色正方形的边长是 b。",
+      "spoken_text": "蓝色正方形的边长是较长的直角边，绿色正方形的边长是较短的直角边。",
+      "min_duration": 5,
+      "markers": [
+        {
+          "id": "small",
+          "spoken": "绿色"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "蓝色正方形的边长是 a，"
+        },
+        {
+          "from": "small",
+          "text": "绿色正方形的边长是 b。"
+        }
+      ]
+    },
+    {
+      "id": "same",
+      "text": "两个大正方形一样大，又都扣掉了相同的四块三角形。",
+      "min_duration": 5
+    },
+    {
+      "id": "proof",
+      "text": "剩下的面积当然相等。两个小正方形合起来，恰好等于左边的黄色正方形。",
+      "min_duration": 7
+    },
+    {
+      "id": "apply",
+      "text": "回到刚才的路线。把四米和三米代入，斜边的平方是多少？",
+      "min_duration": 5.5
+    },
+    {
+      "id": "compute",
+      "text": "四的平方加三的平方，等于十六加九，得到二十五。",
+      "min_duration": 4.5
+    },
+    {
+      "id": "answer",
+      "text": "哪个正数的平方是二十五？是五。所以直走只要五米，少走两米。",
+      "min_duration": 6
+    },
+    {
+      "id": "finish",
+      "text": "记住，先找直角，再找它对面的斜边。两条直角边的平方和，就等于斜边的平方。",
+      "min_duration": 7
+    }
+  ]
+}

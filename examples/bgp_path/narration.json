@@ -1,0 +1,379 @@
+{
+  "schema_version": 2,
+  "title": "BGP 路由通告与选路 · 从第235页读懂下一跳",
+  "scene": "BgpPath",
+  "reading_mode": "mixed",
+  "cues": [
+    {
+      "id": "hook",
+      "text": "一个包要去网络 X。怎样知道该交给谁？",
+      "min_duration": 3.3
+    },
+    {
+      "id": "asdef",
+      "text": "同一套管理策略下的网络，可以组成自治系统 AS。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "bgp",
+      "text": "跨越自治系统时，BGP 用路径向量描述可达性。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "policy",
+      "text": "各家都有自己的转发策略，能走的路未必最短。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "map",
+      "text": "看第 235 页。这里有三个 AS，目标网络 X 在右边。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "prefix",
+      "text": "X 代表一段地址前缀，比如 203.0.113.0/24。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "peer",
+      "text": "边界路由器充当 BGP 发言人，跨域建立 eBGP 会话。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "tcp",
+      "text": "双方先建立 TCP 连接，BGP 的监听端口是 179。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "notice",
+      "text": "看右上方，R3a 向 R2d 通告自己能到 X。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "why",
+      "text": "箭头明明向左，为什么去 X 的包却要向右走？",
+      "pause_after": 1.1,
+      "min_duration": 3.3
+    },
+    {
+      "id": "reverse",
+      "text": "向左传的是消息。收到消息的 AS2 可以向右送数据。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "fields",
+      "text": "换到接收方 AS2 的视角，把这条路由拆成三格。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "dest",
+      "text": "第一格问去哪儿。把目的网络的前缀 X 放进来。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "path",
+      "text": "从 AS2 出发，跨过边界就到了 AS3。路径写谁？",
+      "min_duration": 3.3
+    },
+    {
+      "id": "single",
+      "text": "只写 AS3。接收方 AS2 还没有把这条路告诉别人。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "askip",
+      "text": "下一跳填接收端 R2d，还是发送端 R3a 的地址？",
+      "pause_after": 1.45,
+      "min_duration": 3.3
+    },
+    {
+      "id": "locate",
+      "text": "顺着数据要走的方向，在链路对面找到 R3a。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "ip",
+      "text": "R3a 朝向 AS2 的接口地址叫 IP3a。填到最后一格。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "read",
+      "text": "连起来读，去 X 要经过 AS3，跨域时先交给 IP3a。",
+      "pause_after": 0.75,
+      "min_duration": 3.3
+    },
+    {
+      "id": "inside",
+      "text": "这条路怎么传到 AS2 左边的 R2a？",
+      "min_duration": 3.3
+    },
+    {
+      "id": "ibgp",
+      "text": "同一个 AS 内，用 iBGP 分享外部路由。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "same",
+      "text": "这一步没跨域，路径不加 AS2，图中下一跳也保持不变。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "rule",
+      "text": "普通 iBGP 从一个内部对等体学到的路由，不能再转给另一个。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "mesh",
+      "text": "所以在全互联例子里，R2d 直接告诉其他内部对等体。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "out",
+      "text": "假设策略允许，R2a 再通过 eBGP 向 AS1 通告。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "change",
+      "text": "目标还是 X。现在从 AS1 看，要依次经过哪些 AS？",
+      "pause_after": 1,
+      "min_duration": 3.3
+    },
+    {
+      "id": "prepend",
+      "text": "先到 AS2，再到 AS3。发送方把自己的编号加在左边。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "next",
+      "text": "再看这次跨域的对端。R2a 面向 AS1 的地址是 IP2a。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "compare",
+      "text": "IP3a 在更远的链路上。AS1 走这条路先找 IP2a。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "low",
+      "text": "还有下面那条直连链路。R3c 也向 AS1 通告 X。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "test",
+      "text": "这回还经过 AS2 吗？下一跳还是 IP3a 吗？",
+      "pause_after": 1.35,
+      "min_duration": 3.3
+    },
+    {
+      "id": "direct",
+      "text": "直接进入 AS3，所以路径只有 AS3。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "other",
+      "text": "同一个 AS，换了边界接口，下一跳就变成了 IP3c。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "two",
+      "text": "对照两行，去同一前缀，可以有不同的路径和下一跳。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "assume",
+      "text": "第 238 页假定采用路由 1。先看它怎样落到转发表。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "local",
+      "text": "R1a 能把包直接交给 IP2a 吗？",
+      "pause_after": 1,
+      "min_duration": 3.3
+    },
+    {
+      "id": "igp",
+      "text": "还隔着本域的路。IGP 算出怎么走到出口 R1d。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "fib",
+      "text": "按课件给的内部路径，R1a 先把包交给相邻的 R1b。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "packet",
+      "text": "看这个包，先到 R1b，再到 R1d，才跨到 AS2。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "diff",
+      "text": "BGP 下一跳是 IP2a，本机转发下一跳是 R1b。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "business",
+      "text": "为什么有的路能通告，有的路却不行？看谁愿意帮忙转发。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "stub",
+      "text": "末梢 AS 只收发自己的流量，不替甲把包送到乙。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "multi",
+      "text": "连着两个或更多 AS 叫多归属，接入多家也可以不提供过境。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "transit",
+      "text": "如果按约定替甲把包送到乙，它就提供了转接服务。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "peerbiz",
+      "text": "对等互联则由双方协商，直接交换约定范围内的流量。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "loop",
+      "text": "再看第 240 页。AS6 有网络 X，消息先传给 AS3。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "back",
+      "text": "AS3 告诉 AS1 时，把 AS3 放在路径最前面。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "again",
+      "text": "AS1 再告诉 AS2，左边又多了 AS1。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "rejectq",
+      "text": "如果 AS2 把这条路通告给 AS3，问题出在哪？",
+      "pause_after": 1.2,
+      "min_duration": 3.3
+    },
+    {
+      "id": "reject",
+      "text": "AS3 在路径里看见了自己。再采用就会绕回来。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "choose",
+      "text": "没有环路，也可能有多条路。按课件的简化顺序来选。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "which",
+      "text": "上面要经过三个 AS，下面只经过两个。选哪条？",
+      "pause_after": 1.2,
+      "min_duration": 3.3
+    },
+    {
+      "id": "pref",
+      "text": "先比本地偏好，数值大的优先。两百胜过一百。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "tie",
+      "text": "现在把上面的偏好也改成一百。还有谁占优？",
+      "pause_after": 0.9,
+      "min_duration": 3.3
+    },
+    {
+      "id": "short",
+      "text": "偏好相同才比 AS 跳数。下面两个 AS，选 R1c。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "count",
+      "text": "一个 AS 里面可能转发很多次，AS 少不保证路由器少。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "hot",
+      "text": "第 244 页又改了条件。两边偏好相同，路径也都只有两段。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "exit",
+      "text": "这时看本域到出口的代价。哪边近，就从哪边出去。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "near",
+      "text": "R1a 到 R1c 只走一跳，到 R1d 要两跳，所以走 R1c。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "different",
+      "text": "换成 R1b，最近的出口变成 R1d。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "last",
+      "text": "如果仍打平，按课件的简化规则，选较小的 BGP ID。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "open",
+      "text": "这些路由消息怎样传递？TCP 建好后，双方用 OPEN 协商参数。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "alive",
+      "text": "KEEPALIVE 用来确认打开，也用来维持会话。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "update",
+      "text": "刚才传播 X 用的是 UPDATE。它也能撤销失效的路由。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "error",
+      "text": "若出现需要断开会话的错误，就发送 NOTIFICATION。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "header",
+      "text": "这四种报文共享十九字节的首部。标记字段占十六字节。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "length",
+      "text": "长度占两字节，类型占一字节。图中的宽度只作示意。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "body",
+      "text": "加上报文主体，就组成了完整的 BGP 报文。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "encap",
+      "text": "TCP 负责可靠传输。再加上 IP 首部，数据报就可以发出。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "quiz",
+      "text": "回到第 235 页。R3a 刚把 X 通告给 R2d，三格怎么填？",
+      "pause_after": 2,
+      "min_duration": 3.3
+    },
+    {
+      "id": "answer",
+      "text": "目标是 X，路径只有 AS3，下一跳是对端接口 IP3a。",
+      "min_duration": 3.3
+    },
+    {
+      "id": "recap",
+      "text": "把自己放在接收方，顺着数据方向读，就能把三格连起来。",
+      "pause_after": 1.5,
+      "min_duration": 3.3
+    }
+  ]
+}

@@ -78,6 +78,20 @@ def test_ass_escaping():
     assert sub.styled("x{1}\\N\n网关", []) == "x｛1｝＼N\\N网关"
 
 
+def test_mixed_fonts():
+    from manim_teacher.typography import text_options
+
+    assert text_options("中文") == {"font": "SimSun"}
+    assert text_options("Times 12") == {"font": "Times New Roman"}
+    assert text_options("从 IPv6 到") == {
+        "font": "SimSun", "t2f": {"[2:6]": "Times New Roman"}
+    }
+    assert read(ROOT / "examples/config.json")["subtitle"]["font"] == "Microsoft YaHei"
+    assert sub.styled("从 IPv6 到", ["IPv6"]) == (
+        r"从 {\b1\c&H77E4FF&}IPv6{\r} 到"
+    )
+
+
 @pytest.mark.skipif(
     not (ROOT / "output/ip/preview/latest.json").exists(), reason="build IP first"
 )

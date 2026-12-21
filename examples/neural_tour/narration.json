@@ -1,0 +1,1094 @@
+{
+ "schema_version": 2,
+ "title": "神经网络：从一条直线到梯度下降",
+ "scene": "NeuralTour",
+ "cues": [
+  {
+   "id": "title",
+   "text": "神经网络，到底在做什么？",
+   "pause_after": 0.5,
+   "min_duration": 3.0
+  },
+  {
+   "id": "points",
+   "text": "平面上有四团点：右上方和左下方是蓝色，另外两团是金色。",
+   "markers": [
+    {
+     "id": "blue",
+     "spoken": "右上方"
+    },
+    {
+     "id": "gold",
+     "spoken": "另外"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "平面上有四团点："
+    },
+    {
+     "from": "blue",
+     "text": "右上方和左下方是蓝色，"
+    },
+    {
+     "from": "gold",
+     "text": "另外两团是金色。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "ask",
+   "text": "你能画一条直线，把两种颜色分开吗？",
+   "pause_after": 1.8
+  },
+  {
+   "id": "try",
+   "text": "试试这条线：三团分对了，可左下角那团蓝色，整团落到了错误的一侧。",
+   "markers": [
+    {
+     "id": "wrong",
+     "spoken": "可左下角"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "试试这条线：三团分对了，"
+    },
+    {
+     "from": "wrong",
+     "text": "可左下角那团蓝色，整团落到了错误的一侧。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "limit",
+   "text": "其实，无论怎么转动、平移，一条直线最多只能分对四分之三的点。",
+   "markers": [
+    {
+     "id": "move",
+     "spoken": "无论"
+    },
+    {
+     "id": "max",
+     "spoken": "最多"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "其实，"
+    },
+    {
+     "from": "move",
+     "text": "无论怎么转动、平移，"
+    },
+    {
+     "from": "max",
+     "text": "一条直线最多只能分对四分之三的点。"
+    }
+   ],
+   "pause_after": 0.7
+  },
+  {
+   "id": "neuron",
+   "text": "把这件事交给一个神经元。它给每个输入乘上权重，加起来，再加上偏置。",
+   "markers": [
+    {
+     "id": "weights",
+     "spoken": "它给"
+    },
+    {
+     "id": "bias",
+     "spoken": "再加上"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "把这件事交给一个神经元。"
+    },
+    {
+     "from": "weights",
+     "text": "它给每个输入乘上权重，加起来，"
+    },
+    {
+     "from": "bias",
+     "text": "再加上偏置。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "zline",
+   "text": "z 等于 0 的地方，就是分界线：正的一侧判蓝，负的一侧判金。",
+   "markers": [
+    {
+     "id": "pos",
+     "spoken": "正的一侧"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "z 等于 0 的地方，就是分界线："
+    },
+    {
+     "from": "pos",
+     "text": "正的一侧判蓝，负的一侧判金。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "rotate",
+   "text": "改变权重，直线跟着转动；权重向量始终垂直于直线，指向蓝色的一侧。",
+   "markers": [
+    {
+     "id": "turn",
+     "spoken": "直线跟着"
+    },
+    {
+     "id": "normal",
+     "spoken": "权重向量"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "改变权重，直线跟着转动；"
+    },
+    {
+     "from": "normal",
+     "text": "权重向量始终垂直于直线，指向蓝色的一侧。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "shift",
+   "text": "改变偏置，只是让整条直线平移，方向不变。",
+   "pause_after": 0.5
+  },
+  {
+   "id": "hidden",
+   "text": "一个神经元不够。那就加一层：两个隐藏神经元，夹在输入和输出之间。",
+   "markers": [
+    {
+     "id": "add",
+     "spoken": "那就加"
+    },
+    {
+     "id": "two",
+     "spoken": "两个隐藏"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "一个神经元不够。"
+    },
+    {
+     "from": "add",
+     "text": "那就加一层："
+    },
+    {
+     "from": "two",
+     "text": "两个隐藏神经元，夹在输入和输出之间。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "h1",
+   "text": "第一个隐藏神经元只问一个问题：这个点，是不是在右上方？在，它就激活。",
+   "markers": [
+    {
+     "id": "ask",
+     "spoken": "这个点"
+    },
+    {
+     "id": "on",
+     "spoken": "在，它就"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "第一个隐藏神经元只问一个问题："
+    },
+    {
+     "from": "ask",
+     "text": "这个点，是不是在右上方？"
+    },
+    {
+     "from": "on",
+     "text": "在，它就激活。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "h2",
+   "text": "第二个正好相反：越过这条线就激活，折一下，这就是 ReLU。两条激活线，夹出一个中间地带。",
+   "markers": [
+    {
+     "id": "second",
+     "spoken": "越过"
+    },
+    {
+     "id": "lines",
+     "spoken": "两条"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "第二个正好相反："
+    },
+    {
+     "from": "second",
+     "text": "越过这条线就激活，折一下，这就是 ReLU。"
+    },
+    {
+     "from": "lines",
+     "text": "两条激活线，夹出一个中间地带。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "output",
+   "text": "输出神经元把两个回答加起来：只有两处都不激活的中间地带，才判成金色。",
+   "markers": [
+    {
+     "id": "middle",
+     "spoken": "只有"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "输出神经元把两个回答加起来："
+    },
+    {
+     "from": "middle",
+     "text": "只有两处都不激活的中间地带，才判成金色。"
+    }
+   ],
+   "pause_after": 0.6
+  },
+  {
+   "id": "works",
+   "text": "看，四团点全分对了。一条线做不到的事，两条线夹出一个地带就做到了。",
+   "markers": [
+    {
+     "id": "done",
+     "spoken": "四团点"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "看，四团点全分对了。"
+    },
+    {
+     "from": "done",
+     "text": "一条线做不到的事，两条线夹出一个地带就做到了。"
+    }
+   ],
+   "pause_after": 0.4
+  },
+  {
+   "id": "norelu",
+   "text": "这是因为 ReLU 会弯折。没有这样的弯折，叠多少层，都还是一条直线。",
+   "markers": [
+    {
+     "id": "fold",
+     "spoken": "没有"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "这是因为 ReLU 会弯折。"
+    },
+    {
+     "from": "fold",
+     "text": "没有这样的弯折，叠多少层，都还是一条直线。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "example",
+   "text": "现在跟一个点走一遍。取右上方的蓝点：x₁等于1.2，x₂等于0.9。",
+   "markers": [
+    {
+     "id": "vals",
+     "spoken": "x₁"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "现在跟一个点走一遍。"
+    },
+    {
+     "from": "vals",
+     "text": "取右上方的蓝点：x₁等于1.2，x₂等于0.9。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "h1f",
+   "text": "先到第一个隐藏神经元：1.2加0.9减0.6，等于1.5；ReLU 保留正数，输出还是1.5。",
+   "markers": [
+    {
+     "id": "line",
+     "spoken": "1.2"
+    },
+    {
+     "id": "relu",
+     "spoken": "ReLU"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "先到第一个隐藏神经元："
+    },
+    {
+     "from": "line",
+     "text": "1.2加0.9减0.6，等于1.5；"
+    },
+    {
+     "from": "relu",
+     "text": "ReLU 保留正数，输出还是1.5。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "h2f",
+   "text": "第二个隐藏神经元：−1.2减0.9减0.6，是负数；ReLU 把它截成 0，这个神经元保持沉默。",
+   "markers": [
+    {
+     "id": "line",
+     "spoken": "−1.2"
+    },
+    {
+     "id": "relu",
+     "spoken": "ReLU"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "第二个隐藏神经元："
+    },
+    {
+     "from": "line",
+     "text": "−1.2减0.9减0.6，是负数；"
+    },
+    {
+     "from": "relu",
+     "text": "ReLU 把它截成 0，这个神经元保持沉默。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "outf",
+   "text": "输出神经元把1.5和0分别乘以2，加起来再减1，得到 z 等于 2。",
+   "markers": [
+    {
+     "id": "z",
+     "spoken": "得到"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "输出神经元把1.5和0分别乘以2，加起来再减1，"
+    },
+    {
+     "from": "z",
+     "text": "得到 z 等于 2。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "prob",
+   "text": "再经过 sigmoid，输出 0.88：网络认为，这个点有 88% 的概率是蓝色。",
+   "markers": [
+    {
+     "id": "sig",
+     "spoken": "输出"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "再经过 sigmoid，"
+    },
+    {
+     "from": "sig",
+     "text": "输出 0.88：网络认为，这个点有 88% 的概率是蓝色。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "goldpt",
+   "text": "再换一个金色点：x₁等于0.9，x₂等于−0.7。",
+   "markers": [
+    {
+     "id": "vals",
+     "spoken": "x₁"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "再换一个金色点："
+    },
+    {
+     "from": "vals",
+     "text": "x₁等于0.9，x₂等于−0.7。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "goldout",
+   "text": "两个隐藏神经元都没激活，输出只剩偏置 −1；sigmoid 给出 0.27，判为金色。",
+   "markers": [
+    {
+     "id": "p",
+     "spoken": "sigmoid"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "两个隐藏神经元都没激活，输出只剩偏置 −1；"
+    },
+    {
+     "from": "p",
+     "text": "sigmoid 给出 0.27，判为金色。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "forward",
+   "text": "所以，前向传播就是一层一层地做两件事：加权求和，再过激活函数。",
+   "markers": [
+    {
+     "id": "act",
+     "spoken": "加权求和"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "所以，前向传播就是一层一层地做两件事："
+    },
+    {
+     "from": "act",
+     "text": "加权求和，再过激活函数。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "lossq",
+   "text": "网络给出的是概率。怎么衡量它说得准不准？用损失函数。",
+   "markers": [
+    {
+     "id": "loss",
+     "spoken": "用损失"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "网络给出的是概率。怎么衡量它说得准不准？"
+    },
+    {
+     "from": "loss",
+     "text": "用损失函数。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "conf",
+   "text": "如果网络很确信答案，比如给蓝点 0.95 的概率，损失只有 0.05。",
+   "markers": [
+    {
+     "id": "ex",
+     "spoken": "比如"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "如果网络很确信答案，"
+    },
+    {
+     "from": "ex",
+     "text": "比如给蓝点 0.95 的概率，损失只有 0.05。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "wrong",
+   "text": "可要是它把蓝点判成 0.05 的概率，损失立刻涨到 3.0：越确信的错误，罚得越重。",
+   "markers": [
+    {
+     "id": "heavy",
+     "spoken": "越确信"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "可要是它把蓝点判成 0.05 的概率，损失立刻涨到 3.0："
+    },
+    {
+     "from": "heavy",
+     "text": "越确信的错误，罚得越重。"
+    }
+   ],
+   "pause_after": 0.6
+  },
+  {
+   "id": "flip",
+   "text": "如果真实类别是金色，曲线左右翻转，损失变成 −ln(1−p)。",
+   "markers": [
+    {
+     "id": "flip",
+     "spoken": "损失变成"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "如果真实类别是金色，曲线左右翻转，"
+    },
+    {
+     "from": "flip",
+     "text": "损失变成 −ln(1−p)。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "total",
+   "text": "把所有样本的损失取平均，就是总损失。训练的目标，是让它尽可能小。",
+   "markers": [
+    {
+     "id": "goal",
+     "spoken": "训练的目标"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "把所有样本的损失取平均，就是总损失。"
+    },
+    {
+     "from": "goal",
+     "text": "训练的目标，是让它尽可能小。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "accq",
+   "text": "为什么不用准确率当损失？它只会告诉你对或错，不会说该往哪边挪。",
+   "markers": [
+    {
+     "id": "because",
+     "spoken": "它只会"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "为什么不用准确率当损失？"
+    },
+    {
+     "from": "because",
+     "text": "它只会告诉你对或错，不会说该往哪边挪。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "grad1",
+   "text": "怎么让损失变小？先把问题缩小到只剩一个权重，看它的损失曲线。",
+   "markers": [
+    {
+     "id": "one",
+     "spoken": "先把"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "怎么让损失变小？"
+    },
+    {
+     "from": "one",
+     "text": "先把问题缩小到只剩一个权重，看它的损失曲线。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "slope",
+   "text": "梯度，就是曲线在这一点的斜率。现在斜率是 −2.6，是负的。",
+   "markers": [
+    {
+     "id": "now",
+     "spoken": "现在"
+    },
+    {
+     "id": "neg",
+     "spoken": "是负的"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "梯度，就是曲线在这一点的斜率。"
+    },
+    {
+     "from": "now",
+     "text": "现在斜率是 −2.6，"
+    },
+    {
+     "from": "neg",
+     "text": "是负的。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "step",
+   "text": "那就往右走一小步：新位置等于旧位置减去学习率乘斜率。这一步，走到 0.88。",
+   "markers": [
+    {
+     "id": "rule",
+     "spoken": "新位置"
+    },
+    {
+     "id": "arrive",
+     "spoken": "走到"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "那就往右走一小步："
+    },
+    {
+     "from": "rule",
+     "text": "新位置等于旧位置减去学习率乘斜率。"
+    },
+    {
+     "from": "arrive",
+     "text": "这一步，走到 0.88。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "steps",
+   "text": "再来一步，到 1.19；再一步，1.31。越靠近谷底，斜率越小，步子也自动变小。",
+   "markers": [
+    {
+     "id": "near",
+     "spoken": "越靠近"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "再来一步，到 1.19；再一步，1.31。"
+    },
+    {
+     "from": "near",
+     "text": "越靠近谷底，斜率越小，步子也自动变小。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "nine",
+   "text": "可网络里有九个参数，损失对每一个的斜率怎么求？",
+   "pause_after": 1.0
+  },
+  {
+   "id": "back",
+   "text": "答案是反向传播：从输出端往回推。输出端的误差，是预测减真实：0.88减1，等于 −0.12。",
+   "markers": [
+    {
+     "id": "err",
+     "spoken": "输出端的误差"
+    },
+    {
+     "id": "delta",
+     "spoken": "0.88减1"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "答案是反向传播：从输出端往回推。"
+    },
+    {
+     "from": "err",
+     "text": "输出端的误差，是预测减真实："
+    },
+    {
+     "from": "delta",
+     "text": "0.88减1，等于 −0.12。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "prop",
+   "text": "每往回一层，就把误差乘以这段连接的权重，再传给前面的神经元。",
+   "markers": [
+    {
+     "id": "mult",
+     "spoken": "乘以"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "每往回一层，"
+    },
+    {
+     "from": "mult",
+     "text": "就把误差乘以这段连接的权重，再传给前面的神经元。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "gate",
+   "text": "第二个隐藏神经元没有激活，梯度被 ReLU 截成 0，这次更新和它无关。",
+   "markers": [
+    {
+     "id": "cut",
+     "spoken": "梯度被"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "第二个隐藏神经元没有激活，"
+    },
+    {
+     "from": "cut",
+     "text": "梯度被 ReLU 截成 0，这次更新和它无关。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "rule2",
+   "text": "每个权重的梯度，等于它两端的信号相乘：一端的误差，乘另一端的输入。",
+   "markers": [
+    {
+     "id": "two",
+     "spoken": "一端的误差"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "每个权重的梯度，等于它两端的信号相乘："
+    },
+    {
+     "from": "two",
+     "text": "一端的误差，乘另一端的输入。"
+    }
+   ],
+   "pause_after": 0.6
+  },
+  {
+   "id": "update",
+   "text": "梯度是负的，说明增大这个权重，损失就会下降。更新规则和刚才一模一样。",
+   "markers": [
+    {
+     "id": "rule",
+     "spoken": "更新规则"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "梯度是负的，说明增大这个权重，损失就会下降。"
+    },
+    {
+     "from": "rule",
+     "text": "更新规则和刚才一模一样。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "iter",
+   "text": "把每个梯度都算出来，所有参数同时更新一小步。这叫做一次迭代。",
+   "markers": [
+    {
+     "id": "all",
+     "spoken": "所有"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "把每个梯度都算出来，"
+    },
+    {
+     "from": "all",
+     "text": "所有参数同时更新一小步。这叫做一次迭代。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "train1",
+   "text": "看左边：两条紫色直线一边旋转，一边滑开，把金色的点夹在中间；错分的点越来越少。",
+   "markers": [
+    {
+     "id": "lines",
+     "spoken": "把金色的点"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "看左边：两条紫色直线一边旋转，一边滑开，"
+    },
+    {
+     "from": "lines",
+     "text": "把金色的点夹在中间；错分的点越来越少。"
+    }
+   ],
+   "pause_after": 0.15
+  },
+  {
+   "id": "train2",
+   "text": "右边的损失曲线一路下坠，从 0.69 降到 0.03。两条线，就这样自己找到了位置。",
+   "markers": [
+    {
+     "id": "end",
+     "spoken": "两条线"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "右边的损失曲线一路下坠，从 0.69 降到 0.03。"
+    },
+    {
+     "from": "end",
+     "text": "两条线，就这样自己找到了位置。"
+    }
+   ],
+   "pause_after": 0.6
+  },
+  {
+   "id": "embed",
+   "text": "训练之后，隐藏层到底做了什么？把每个点换一组坐标：横轴是 h₁，纵轴是 h₂。",
+   "markers": [
+    {
+     "id": "map",
+     "spoken": "把每个点"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "训练之后，隐藏层到底做了什么？"
+    },
+    {
+     "from": "map",
+     "text": "把每个点换一组坐标：横轴是 h₁，纵轴是 h₂。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "collapse",
+   "text": "看：两团金色几乎叠在原点，两团蓝色分别落到了两条轴上。中间的地带，整条被压了进去。",
+   "markers": [
+    {
+     "id": "blue",
+     "spoken": "两团蓝色"
+    },
+    {
+     "id": "strip",
+     "spoken": "中间的地带"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "看：两团金色几乎叠在原点，"
+    },
+    {
+     "from": "blue",
+     "text": "两团蓝色分别落到了两条轴上。"
+    },
+    {
+     "from": "strip",
+     "text": "中间的地带，整条被压了进去。"
+    }
+   ],
+   "pause_after": 0.5
+  },
+  {
+   "id": "linear",
+   "text": "在这个新平面上，只要再画一条直线，就能分开两类。网络学的，是让问题变简单的表示。",
+   "markers": [
+    {
+     "id": "sep",
+     "spoken": "就能"
+    },
+    {
+     "id": "rep",
+     "spoken": "网络学的"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "在这个新平面上，只要再画一条直线，"
+    },
+    {
+     "from": "sep",
+     "text": "就能分开两类。"
+    },
+    {
+     "from": "rep",
+     "text": "网络学的，是让问题变简单的表示。"
+    }
+   ],
+   "pause_after": 0.7
+  },
+  {
+   "id": "spiral",
+   "text": "换个更难的问题：两条螺旋互相缠住。只有一条直线时，准确率是 71%。",
+   "markers": [
+    {
+     "id": "p1",
+     "spoken": "只有"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "换个更难的问题：两条螺旋互相缠住。"
+    },
+    {
+     "from": "p1",
+     "text": "只有一条直线时，准确率是 71%。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "more",
+   "text": "四个神经元，边界折成了几段，准确率 90%。十二个，已经全部分对。",
+   "markers": [
+    {
+     "id": "twelve",
+     "spoken": "十二个"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "四个神经元，边界折成了几段，准确率 90%。"
+    },
+    {
+     "from": "twelve",
+     "text": "十二个，已经全部分对。"
+    }
+   ],
+   "pause_after": 0.3
+  },
+  {
+   "id": "smooth",
+   "text": "四十八个，边界变得圆润，更贴近数据真实的形状。",
+   "pause_after": 0.6
+  },
+  {
+   "id": "deep",
+   "text": "神经元越多，层数越深，网络能拼出的形状就越复杂。这就是深度学习里，深的意思。",
+   "markers": [
+    {
+     "id": "deep",
+     "spoken": "这就是"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "神经元越多，层数越深，网络能拼出的形状就越复杂。"
+    },
+    {
+     "from": "deep",
+     "text": "这就是深度学习里，深的意思。"
+    }
+   ],
+   "pause_after": 1.0
+  },
+  {
+   "id": "ending",
+   "text": "一个神经元画一条线；叠成层，线就能围出形状；而梯度，让每一条线自己走到该去的位置。",
+   "markers": [
+    {
+     "id": "layers",
+     "spoken": "叠成层"
+    },
+    {
+     "id": "grad",
+     "spoken": "而梯度"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "一个神经元画一条线；"
+    },
+    {
+     "from": "layers",
+     "text": "叠成层，线就能围出形状；"
+    },
+    {
+     "from": "grad",
+     "text": "而梯度，让每一条线自己走到该去的位置。"
+    }
+   ],
+   "pause_after": 1.8
+  }
+ ]
+}

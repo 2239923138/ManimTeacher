@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "title": "神经网络怎样看见月亮的边缘 · 实时计算",
+  "scene": "MoonNetwork",
+  "cues": [
+    {"id":"moon","text":"神经网络怎么找到月亮的边缘？","pause_after":0.55},
+    {"id":"pixels","text":"放大相邻的两个像素。左边亮度是 8，右边是 2。","markers":[{"id":"values","spoken":"左边"}],"captions":[{"from":"$start","text":"放大相邻的两个像素。"},{"from":"values","text":"左边亮度是 8，右边是 2。"}]},
+    {"id":"task","text":"亮度相差越大，边缘就越明显。","pause_after":0.1},
+    {"id":"network","text":"输入层接收亮度，隐藏层做计算，输出层预测亮度差。","markers":[{"id":"middle","spoken":"隐藏层"},{"id":"last","spoken":"输出层"}],"captions":[{"from":"$start","text":"输入层接收亮度，"},{"from":"middle","text":"隐藏层做计算，"},{"from":"last","text":"输出层预测亮度差。"}]},
+    {"id":"weights","text":"看上面这个神经元。每条连线都有一个权重。","markers":[{"id":"w","spoken":"每条"}],"captions":[{"from":"$start","text":"看上面这个神经元。"},{"from":"w","text":"每条连线都有一个权重。"}]},
+    {"id":"sum","text":"把两个输入分别乘以权重，再加起来，得到 6。","markers":[{"id":"total","spoken":"再加"}],"captions":[{"from":"$start","text":"把两个输入分别乘以权重，"},{"from":"total","text":"再加起来，得到 6。"}],"min_duration":4.8},
+    {"id":"negative","text":"下面的神经元把权重的正负号对调，算出了负 6。","markers":[{"id":"neg","spoken":"算出"}],"captions":[{"from":"$start","text":"下面的神经元把权重的正负号对调，"},{"from":"neg","text":"算出了负 6。"}]},
+    {"id":"relu","text":"这里用的激活函数叫 ReLU。它保留正数，把负数变成零。","markers":[{"id":"pos","spoken":"它保留"},{"id":"zero","spoken":"把负数"}],"captions":[{"from":"$start","text":"这里用的激活函数叫 ReLU。"},{"from":"pos","text":"它保留正数，"},{"from":"zero","text":"把负数变成零。"}]},
+    {"id":"features","text":"这样，上面检测左边更亮，下面检测右边更亮。","markers":[{"id":"right","spoken":"下面"}],"captions":[{"from":"$start","text":"这样，上面检测左边更亮，"},{"from":"right","text":"下面检测右边更亮。"}]},
+    {"id":"readout","text":"输出层再做一次加权求和。它预测的亮度差是多少？","markers":[{"id":"predict","spoken":"它预测"}],"captions":[{"from":"$start","text":"输出层再做一次加权求和。"},{"from":"predict","text":"它预测的亮度差是多少？"}],"pause_after":0.8},
+    {"id":"miss","text":"网络算出的是 3，可正确答案是 6。","markers":[{"id":"truth","spoken":"可正确"}],"captions":[{"from":"$start","text":"网络算出的是 3，"},{"from":"truth","text":"可正确答案是 6。"}],"min_duration":4},
+    {"id":"learn","text":"训练时，网络根据许多样本的误差调整权重。这里只演示一条连线。","markers":[{"id":"one","spoken":"这里只"}],"captions":[{"from":"$start","text":"训练时，网络根据许多样本的误差调整权重。"},{"from":"one","text":"这里只演示一条连线。"}]},
+    {"id":"fit","text":"权重从 0.5 增大到 1，预测值就从 3 升到了 6。","min_duration":4.2},
+    {"id":"reverse","text":"如果把两个像素交换位置呢？","pause_after":0.65},
+    {"id":"other","text":"这次是下面的神经元激活，输出仍然是 6。","markers":[{"id":"same","spoken":"输出"}],"captions":[{"from":"$start","text":"这次是下面的神经元激活，"},{"from":"same","text":"输出仍然是 6。"}]},
+    {"id":"scan","text":"左图逐列输入，网络算出亮度差，写入右图。","min_duration":4.2,"pause_after":0.12},
+    {"id":"edge","text":"亮度差越大，画得越亮，月亮的轮廓就显出来了。","markers":[{"id":"moon","spoken":"月亮"}],"captions":[{"from":"$start","text":"亮度差越大，画得越亮，"},{"from":"moon","text":"月亮的轮廓就显出来了。"}],"pause_after":1.0}
+  ]
+}

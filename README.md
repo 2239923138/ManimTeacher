@@ -11,6 +11,8 @@
 
 [开发进度与验证记录](docs/07-progress.md) 汇总当前功能、Skill 创作规则和预览验证结果。
 
+新课用 `from manim_teacher.scene import lesson_text`，例如 `lesson_text("第 3 层 Network Layer", font_size=36)`。板书的中文用宋体（SimSun），英文和普通数字用 Times New Roman。公式保留 LaTeX 默认字体。外挂 ASS 和烧录字幕统一用微软雅黑（Microsoft YaHei）。SRT 由播放器决定字体。预览和成品均使用 Cairo。
+
 ## 桌面管理中心
 
 首次使用或从旧版升级时运行 `.\setup.cmd` 安装 Qt 6 依赖并生成快捷方式。项目移动后需重新运行一次安装脚本。双击项目根目录的 `ManimTeacher.lnk` 直接启动无控制台的 `pythonw.exe`，或执行 `.runtime\Scripts\python.exe -m manim_teacher manage`。MCP 客户端也可以调用 `open_settings` 打开本机窗口，无需常驻。拖动顶部可移动窗口，拖动四边或四角可调整大小。

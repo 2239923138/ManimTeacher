@@ -1,5 +1,25 @@
 # 强调与时间轴
 
+## 书写和绘图怎样衔接
+
+例如讲到「默认网关」时，先勾出节点，轮廓成形后趁填色写出旁边的名称。等问完目的地址再从接口复制 MAC，不能让答案跟着节点一起出现。
+
+```python
+node = Circle(radius=0.45, color=BLUE, fill_opacity=0.35)
+from manim_teacher.scene import lesson_text
+
+label = lesson_text("默认网关", font_size=36).next_to(node, RIGHT)
+self.play(LaggedStart(
+    DrawBorderThenFill(node, run_time=0.8),
+    Write(label, run_time=1.2, lag_ratio=0.18, stroke_width=1.2),
+    lag_ratio=0.6,
+))
+```
+
+- **先定总时长。** 按 1080p60 设计，例中书写的 1.2 秒约有 72 帧，包含描边和填充。按字数、笔画密度、重点和讲解速度调整 `run_time`，写完还要留时间读。长句先提炼关键词，复杂公式按推导分组写。480p15 仅供预览，保留成品的细描边、填色和错峰。
+- **再调字形。** `Write` 沿字形轮廓绘制，不模拟汉字笔顺。密集中文可减小动画的 `stroke_width`，让字内空隙保持清晰。固定总时长时，增大内层 `lag_ratio` 会拉开起笔间隔，也会压缩单字的绘制时间。若每个字一闪而过，减小间隔或延长书写。
+- **最后调对象间的衔接。** 外层 `lag_ratio=0.6` 让标注在节点动画进行到 60% 时起笔。需要先读完再推理时，分开播放并对齐讲稿书签。示例参数只作起点。
+
 ## 让观众来得及看
 
 **需要读、算、比较时，让强调留在画面上。** 短暂的闪光适合表示“刚收到一个包”。若要读包里的字段，画完整的框，解释结束才撤掉。默认 `Circumscribe` 和 `ShowPassingFlash` 都会扫过后消失，后接 `wait` 只能等到没有框的画面。

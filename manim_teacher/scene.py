@@ -6,10 +6,17 @@ from contextlib import contextmanager
 from math import ceil, isfinite
 from pathlib import Path
 
-from manim import Scene, config
+from manim import Scene, Text, config
+
+from manim_teacher.typography import text_options
 
 from manim_teacher.progress import report
 from manim_teacher.timing import RATE, duration_frames, frame_for
+
+
+def lesson_text(text, **kwargs):
+    """Create a Manim Text label using the lesson's Chinese and English fonts."""
+    return Text(text, **{**text_options(text), **kwargs})
 
 
 class Cue:

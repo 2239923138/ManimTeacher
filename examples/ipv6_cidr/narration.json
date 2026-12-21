@@ -1,0 +1,243 @@
+{
+  "schema_version": 2,
+  "title": "IPv6 地址压缩与 CIDR 前缀",
+  "scene": "IPv6Prefix",
+  "cues": [
+    {
+      "id": "hook",
+      "text": "这串地址里，双冒号省了几组零？斜杠后面的数又代表什么？",
+      "min_duration": 6,
+      "pause_after": 0.3
+    },
+    {
+      "id": "eight",
+      "text": "完整的 IPv6 地址用冒号隔开八组，每组占十六个二进制位。",
+      "min_duration": 6,
+      "pause_after": 0.3,
+      "spoken_text": "完整的网际协议第六版地址用冒号隔开八组，每组占十六个二进制位。",
+      "markers": [
+        {
+          "id": "each",
+          "spoken": "每组"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "完整的 IPv6 地址用冒号隔开八组，"
+        },
+        {
+          "from": "each",
+          "text": "每组占十六个二进制位。"
+        }
+      ]
+    },
+    {
+      "id": "hex",
+      "text": "每组写四个十六进制数字，字母通常小写。每个数字正好对应四个二进制位。",
+      "min_duration": 7,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "bits",
+          "spoken": "每个"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "每组写四个十六进制数字，字母通常小写。"
+        },
+        {
+          "from": "bits",
+          "text": "每个数字正好对应四个二进制位。"
+        }
+      ]
+    },
+    {
+      "id": "trim",
+      "text": "先去掉每组开头的零，中间和末尾的零要留下。整组都是零，就先写一个零。",
+      "min_duration": 7,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "keep",
+          "spoken": "整组"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "先去掉每组开头的零，中间和末尾的零要留下。"
+        },
+        {
+          "from": "keep",
+          "text": "整组都是零，就先写一个零。"
+        }
+      ]
+    },
+    {
+      "id": "compress",
+      "text": "连续的三组零可以一起省略。用双冒号标出省略的位置。",
+      "min_duration": 6,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "merge",
+          "spoken": "用双"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "连续的三组零可以一起省略。"
+        },
+        {
+          "from": "merge",
+          "text": "用双冒号标出省略的位置。"
+        }
+      ]
+    },
+    {
+      "id": "why",
+      "text": "如果写两次双冒号，缺的五组零该怎么分？",
+      "min_duration": 5,
+      "pause_after": 0.3
+    },
+    {
+      "id": "split",
+      "text": "左边补一组或两组都能凑齐八组，所以无法唯一还原。",
+      "min_duration": 6,
+      "pause_after": 0.3
+    },
+    {
+      "id": "restore",
+      "text": "回到原题，左右一共写出了五组。还差三组，就在双冒号处补齐。",
+      "min_duration": 6,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "fill",
+          "spoken": "还差"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "回到原题，左右一共写出了五组。"
+        },
+        {
+          "from": "fill",
+          "text": "还差三组，就在双冒号处补齐。"
+        }
+      ]
+    },
+    {
+      "id": "prefix",
+      "text": "斜杠后面是前缀长度，从地址最左端开始数二进制位。",
+      "min_duration": 6,
+      "pause_after": 0.3
+    },
+    {
+      "id": "half",
+      "text": "前六十四位正好占四组。要写出网络前缀，就把剩余位全部置零。",
+      "min_duration": 6,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "zero",
+          "spoken": "要写"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "前六十四位正好占四组。"
+        },
+        {
+          "from": "zero",
+          "text": "要写出网络前缀，就把剩余位全部置零。"
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "text": "如果前缀缩短到五十六位，第四组还要保留多少位？",
+      "min_duration": 5,
+      "pause_after": 1.6
+    },
+    {
+      "id": "cut",
+      "text": "扣掉前三组，第四组只保留前八位，也就是前两个十六进制数字。其余位清零，注意这两个尾零要写出来。",
+      "min_duration": 9,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "change",
+          "spoken": "其余"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "扣掉前三组，第四组只保留前八位，也就是前两个十六进制数字。"
+        },
+        {
+          "from": "change",
+          "text": "其余位清零，注意这两个尾零要写出来。"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "text": "把前缀从五十六位延长到六十四位，多出的八位可以自由组合。一共有二百五十六种组合，每种对应一个子网。",
+      "min_duration": 9,
+      "pause_after": 0.3,
+      "markers": [
+        {
+          "id": "number",
+          "spoken": "一共"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "把前缀从五十六位延长到六十四位，多出的八位可以自由组合。"
+        },
+        {
+          "from": "number",
+          "text": "一共有二百五十六种组合，每种对应一个子网。"
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "text": "现在改成六十位前缀。把剩余位置零，第四组应该选哪一个？",
+      "min_duration": 6,
+      "pause_after": 2.5
+    },
+    {
+      "id": "answer",
+      "text": "第四组保留十二位，正好是三个十六进制数字。所以选 B，第四组变成了 ab70。",
+      "min_duration": 7,
+      "pause_after": 1.4,
+      "spoken_text": "第四组保留十二位，正好是三个十六进制数字。所以选第二项，第四组的末位改为零。",
+      "markers": [
+        {
+          "id": "result",
+          "spoken": "所以"
+        }
+      ],
+      "captions": [
+        {
+          "from": "$start",
+          "text": "第四组保留十二位，正好是三个十六进制数字。"
+        },
+        {
+          "from": "result",
+          "text": "所以选 B，第四组变成了 ab70。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,474 @@
+{
+ "schema_version": 2,
+ "title": "ARP 如何找到下一跳的 MAC 地址",
+ "scene": "ArpJourney",
+ "cues": [
+  {
+   "id": "start",
+   "text": "A 要把数据发给另一边的 B。第一帧的目的 MAC，该填谁的？",
+   "spoken_text": "A 要把数据发给另一边的 B。第一帧的目的 硬件，该填谁的？",
+   "duration": 7,
+   "pause_after": 1.7
+  },
+  {
+   "id": "roles",
+   "text": "IP 地址让路由器知道数据最终去哪儿，以太网帧则要写明这一跳交给哪个接口。",
+   "spoken_text": "IP 地址让路由器知道数据最终去哪儿，以太网帧则要写明这一跳交给哪个接口。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "go",
+     "spoken": "以太"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "IP 地址让路由器知道数据最终去哪儿，"
+    },
+    {
+     "from": "go",
+     "text": "以太网帧则要写明这一跳交给哪个接口。"
+    }
+   ]
+  },
+  {
+   "id": "route",
+   "text": "先查路由表。假设 A 只有一条直连路由和一条默认路由。",
+   "spoken_text": "先查路由表。假设 甲 只有一条直连路由和一条默认路由。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "direct",
+   "text": "同网段的 B 可以直接交付，下一跳就是 B 本身。",
+   "spoken_text": "同网段的 乙 可以直接交付，下一跳就是 乙 本身。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "via",
+   "text": "目的地在远端，就先交给网关。ARP 只负责查下一跳的 MAC。",
+   "spoken_text": "目的地在远端，就先交给网关。地址解析协议 只负责查下一跳的 硬件。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "cache",
+   "text": "先看同网段。A 用 B 的 IPv4 地址，在出接口的缓存中查找。",
+   "spoken_text": "先看同网段。A 用 乙 的 网际协议第四版 地址，在出接口的缓存中查找。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "miss",
+   "text": "这里只记着网关，找不到 B。数据报先等一等。",
+   "spoken_text": "这里只记着网关，找不到 B。数据报先等一等。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "request",
+   "text": "ARP 请求直接装在以太网帧里。类型字段 0x0806 表示 ARP。",
+   "spoken_text": "地址解析协议 请求直接装在以太网帧里。类型字段 十六进制零八零六 表示 地址解析协议。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "sender",
+   "text": "请求里，A 先报上自己的 IP 地址和 MAC 地址。",
+   "spoken_text": "请求里，A 先报上自己的 IP 地址和 硬件 地址。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "target",
+   "text": "要找的是 B。它的 MAC 还未知，示例中用全零占位。",
+   "spoken_text": "要找的是 B。它的 硬件 还未知，示例中用全零占位。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "difference",
+   "text": "帧头的全 F 决定谁能收到请求。报文里的全零，是等待解析的目标硬件地址。",
+   "spoken_text": "帧头的全 艾弗 决定谁能收到请求。报文里的全零，是等待解析的目标硬件地址。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "go",
+     "spoken": "报文"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "帧头的全 F 决定谁能收到请求。"
+    },
+    {
+     "from": "go",
+     "text": "报文里的全零，是等待解析的目标硬件地址。"
+    }
+   ]
+  },
+  {
+   "id": "broadcast",
+   "text": "交换机把广播帧转发到同一广播域内的其他转发端口。",
+   "spoken_text": "交换机把广播帧转发到同一广播域内的其他转发端口。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "match",
+   "text": "B 发现目标 IP 与自己匹配。X 不应答，路由器也不会转发这次广播。",
+   "spoken_text": "B 发现目标 IP 与自己匹配。丙 不应答，路由器也不会转发这次广播。",
+   "duration": 7,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "路由器"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "B 发现目标 IP 与自己匹配。X 不应答，"
+    },
+    {
+     "from": "part",
+     "text": "路由器也不会转发这次广播。"
+    }
+   ]
+  },
+  {
+   "id": "learn",
+   "text": "B 从请求中学到 A 的地址映射，回信时就不用再问一遍。",
+   "spoken_text": "B 从请求中学到 甲 的地址映射，回信时就不用再问一遍。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "reply",
+   "text": "B 把自己的地址告诉 A。操作码改为 2，应答通常是单播。",
+   "spoken_text": "B 把自己的地址告诉 A。操作码改为 二，应答通常是单播。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "switch",
+   "text": "交换机记录 MAC 与端口的对应关系。A 记录 IP 与 MAC 的对应关系。",
+   "spoken_text": "交换机记录硬件地址与端口的对应关系。甲记录 IP 与硬件地址的对应关系。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "甲"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "交换机记录 MAC 与端口的对应关系。"
+    },
+    {
+     "from": "part",
+     "text": "A 记录 IP 与 MAC 的对应关系。"
+    }
+   ]
+  },
+  {
+   "id": "hit",
+   "text": "只要映射仍然有效，A 再发数据就能省去广播。",
+   "spoken_text": "只要映射仍然有效，A 再发数据就能省去广播。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "payload",
+   "text": "现在才发送原来的数据报。帧类型变成 0x0800，表示 IPv4。",
+   "spoken_text": "现在才发送原来的数据报。帧类型变成 十六进制零八零零，表示 网际协议第四版。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "age",
+   "text": "换网卡后，旧映射可能失效。动态表项会老化，必要时重新确认。",
+   "spoken_text": "换网卡后，旧映射可能失效。动态表项会老化，必要时重新确认。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "remote",
+   "text": "现在把 B 移到另一个网段。假设相关缓存都为空，A 应该查询谁？",
+   "spoken_text": "现在把 乙 移到另一个网段。假设相关缓存都为空，A 应该查询谁？",
+   "duration": 8,
+   "pause_after": 1.7
+  },
+  {
+   "id": "gateway",
+   "text": "A 查询本地网关的 IP，得到 R1 左接口的 MAC。广播只在左侧传播。",
+   "spoken_text": "A 查询本地网关的 IP，得到 路由器一 左接口的 硬件。广播只在左侧传播。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "广播"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "A 查询本地网关的 IP，得到 R1 左接口的 MAC。"
+    },
+    {
+     "from": "part",
+     "text": "广播只在左侧传播。"
+    }
+   ]
+  },
+  {
+   "id": "first",
+   "text": "R1 收到帧，去掉外层帧头和帧尾，再按目的 IP 查路由表。",
+   "spoken_text": "路由器一 收到帧，去掉外层帧头和帧尾，再按目的 IP 查路由表。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "next",
+   "text": "右侧网络直连。R1 用右接口的地址发起新的查询，得到 B 的 MAC。",
+   "spoken_text": "右侧网络直连。路由器一 用右接口的地址发起新的查询，得到 乙 的 硬件。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "得到"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "右侧网络直连。R1 用右接口的地址发起新的查询，"
+    },
+    {
+     "from": "part",
+     "text": "得到 B 的 MAC。"
+    }
+   ]
+  },
+  {
+   "id": "second",
+   "text": "R1 重新封装。新帧从右接口发出，目的 MAC 才是 B 的。",
+   "spoken_text": "路由器一 重新封装。新帧从右接口发出，目的 硬件 才是 乙 的。",
+   "duration": 6,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "新帧"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "R1 重新封装。"
+    },
+    {
+     "from": "part",
+     "text": "新帧从右接口发出，目的 MAC 才是 B 的。"
+    }
+   ]
+  },
+  {
+   "id": "multi",
+   "text": "再加一台路由器。假设全程使用以太网，没有地址转换。",
+   "spoken_text": "再加一台路由器。假设全程使用以太网，没有地址转换。",
+   "duration": 7,
+   "pause_after": 0.22
+  },
+  {
+   "id": "one",
+   "text": "第一段，主机把帧交给第一台路由器的左接口。",
+   "spoken_text": "第一段，主机把帧交给第一台路由器的左接口。",
+   "duration": 5,
+   "pause_after": 0.22
+  },
+  {
+   "id": "two",
+   "text": "第二段，路由器也要找下一跳。这里查第二台路由器的左接口。",
+   "spoken_text": "第二段，路由器也要找下一跳。这里查第二台路由器的左接口。",
+   "duration": 6,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "这里"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "第二段，路由器也要找下一跳。"
+    },
+    {
+     "from": "part",
+     "text": "这里查第二台路由器的左接口。"
+    }
+   ]
+  },
+  {
+   "id": "three",
+   "text": "最后一段可以直接交付，目的 MAC 就是终点主机的。",
+   "spoken_text": "最后一段可以直接交付，目的 硬件 就是终点主机的。",
+   "duration": 5,
+   "pause_after": 0.22
+  },
+  {
+   "id": "constant",
+   "text": "三段的源和目的 IP 相同，转发时生存时间会递减。每段的帧头都要重新填写。",
+   "spoken_text": "三段的源和目的 IP 相同，转发时生存时间会递减。每段的帧头都要重新填写。",
+   "duration": 9,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "go",
+     "spoken": "每段"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "三段的源和目的 IP 相同，转发时生存时间会递减。"
+    },
+    {
+     "from": "go",
+     "text": "每段的帧头都要重新填写。"
+    }
+   ]
+  },
+  {
+   "id": "matrix",
+   "text": "课件里的四种情况，可以按发送者和下一跳来整理。",
+   "spoken_text": "课件里的四种情况，可以按发送者和下一跳来整理。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "localCases",
+   "text": "目的主机在直连网段，主机和路由器都直接解析目的主机。",
+   "spoken_text": "目的主机在直连网段，主机和路由器都直接解析目的主机。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "farCases",
+   "text": "还要继续转发，就解析路由表选出的下一台路由器的接口。",
+   "spoken_text": "还要继续转发，就解析路由表选出的下一台路由器的接口。",
+   "duration": 6,
+   "pause_after": 0.22
+  },
+  {
+   "id": "quiz",
+   "text": "发送一个数据报，沿途需要几次 ARP 请求广播？只算请求，先自己想。",
+   "spoken_text": "发送一个数据报，沿途需要几次 地址解析协议 请求广播？只算请求，先自己想。",
+   "duration": 8,
+   "pause_after": 1.7,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "只算"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "发送一个数据报，沿途需要几次 ARP 请求广播？"
+    },
+    {
+     "from": "part",
+     "text": "只算请求，先自己想。"
+    }
+   ]
+  },
+  {
+   "id": "solve",
+   "text": "每段各有一次独立的查询。三次请求，三次应答，广播都留在各自网段。",
+   "spoken_text": "每段各有一次独立的查询。三次请求，三次应答，广播都留在各自网段。",
+   "duration": 9,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "三次请求"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "每段各有一次独立的查询。"
+    },
+    {
+     "from": "part",
+     "text": "三次请求，三次应答，广播都留在各自网段。"
+    }
+   ]
+  },
+  {
+   "id": "again",
+   "text": "沿原路再发一个数据报，三处缓存仍有效。这次呢？",
+   "spoken_text": "沿原路再发一个数据报，三处缓存仍有效。这次呢？",
+   "duration": 6,
+   "pause_after": 1.7
+  },
+  {
+   "id": "zero",
+   "text": "这次无需发出 ARP 请求。省下的是查询，逐跳封装仍然要做。",
+   "spoken_text": "这次无需发出 地址解析协议 请求。省下的是查询，逐跳封装仍然要做。",
+   "duration": 6,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "省下"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "这次无需发出 ARP 请求。"
+    },
+    {
+     "from": "part",
+     "text": "省下的是查询，逐跳封装仍然要做。"
+    }
+   ]
+  },
+  {
+   "id": "recap",
+   "text": "目的 IP 指向终点 B。第一帧交给网关，所以查的是网关左接口的 MAC。",
+   "spoken_text": "目的 IP 指向终点 B。第一帧交给网关，所以查的是网关左接口的 硬件。",
+   "duration": 8,
+   "pause_after": 0.22,
+   "markers": [
+    {
+     "id": "part",
+     "spoken": "第一帧"
+    }
+   ],
+   "captions": [
+    {
+     "from": "$start",
+     "text": "目的 IP 指向终点 B。"
+    },
+    {
+     "from": "part",
+     "text": "第一帧交给网关，所以查的是网关左接口的 MAC。"
+    }
+   ]
+  }
+ ]
+}
