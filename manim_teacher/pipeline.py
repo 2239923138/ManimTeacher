@@ -4,10 +4,13 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import uuid
+from contextlib import ExitStack
+from math import ceil
 from pathlib import Path
 
-from . import audio, preferences, progress, subtitles, timing
+from . import audio, preferences, progress, subtitles, timing, validation
 
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = ROOT / "jobs"
@@ -33,7 +36,107 @@ def get_status(job_id):
     if not re.fullmatch("[0-9a-f]{32}", job_id):
         raise ValueError("Invalid job ID")
     folder = JOBS / job_id
-    return progress.details(folder, read(folder / "status.json"))
+    status = folder / "status.json"
+    data = read(status)
+    if data["state"] not in ("failed", "succeeded"):
+        pid = data.get("worker_pid")
+        if not pid and data["state"] == "queued" and (folder / "worker.json").exists():
+            pid = read(folder / "worker.json")["pid"]
+        if pid and not progress.alive(pid):
+            data = read(status)  # May have finished during the check.
+            if data["state"] not in ("failed", "succeeded"):
+                data.update(stage=data["state"], state="failed", error_code="WORKER_EXIT",
+                            error="制作进程已退出，请检查 build.log，确认中断后重新提交")
+        if "started_at" in data and data["state"] not in ("failed", "succeeded"):
+            data["elapsed_seconds"] = round(max(0, time.time() - data["started_at"]), 2)
+    return progress.details(folder, data)
+
+
+def config():
+    base = ROOT / "examples"
+    cfg = read(base / "config.json")
+    if (base / "config.local.json").exists():
+        cfg["render"].update(read(base / "config.local.json"))
+    return cfg
+
+
+def project_path(cfg, project, quality, *, output=False):
+    if (not re.fullmatch(r"[\w][\w -]*", project) or project.endswith(" ")
+            or quality not in ("preview", "final")):
+        raise ValueError("Invalid project or quality")
+    key = "output_root" if output else "projects_root"
+    base = (ROOT / "examples" / cfg[key]).resolve()
+    folder = base / project
+    if output:
+        folder /= quality
+    if folder.resolve() != folder:
+        raise ValueError("Invalid project path")
+    return folder
+
+
+def load_lesson(cfg, project, quality, *, lint=False):
+    source = project_path(cfg, project, quality)
+    for name in ("scene.py", "narration.json"):
+        if (source / name).resolve().parent != source:
+            raise ValueError("Invalid project file")
+    data = read(source / "narration.json")
+    plan = timing.prepare(data, cfg["timeline"])
+    validation.check_captions(plan)
+    warnings = validation.inspect_scene(source / "scene.py", data["scene"], plan, lint=lint)
+    return source, data, plan, warnings
+
+
+def validate_project(project, quality="preview"):
+    try:
+        cfg = config()
+        _, data, plan, warnings = load_lesson(cfg, project, quality, lint=True)
+        fps = cfg["render"][quality]["fps"]
+        rows, notes = validation.estimate_plan(plan, fps)
+        total = sum(r["planned_frames"] + r["pause_frames"] for r in rows)
+        return dict(state="validated", title=lesson_title(data), project=project,
+                    fps=fps, sync_level="estimated", estimated_frames=total,
+                    estimated_seconds=total / fps, cues=rows, warnings=warnings + notes)
+    except (ValueError, SyntaxError, OSError, LookupError, TypeError, AttributeError) as exc:
+        return dict(state="failed", stage="validating", error_code=type(exc).__name__, error=str(exc))
+
+
+def published(job, project=None, quality=None):
+    from .videos import inspect
+
+    saved = get_status(job)
+    if (saved["state"] != "succeeded" or saved["job_id"] != job
+            or project is not None and project != saved["project"]
+            or quality is not None and quality != saved["quality"]):
+        raise ValueError("Expected a successful job with the same project and quality")
+    folder = project_path(config(), saved["project"], saved["quality"], output=True) / job
+    return folder, inspect(folder)
+
+
+def timeout_budget(stage, seconds, fps, settings):
+    override = settings.get(stage)
+    if override is not None:
+        if type(override) is not int or override <= 0:
+            raise ValueError(f"Invalid timeout for {stage}")
+        return override
+    factor = {"voicing": 6, "rendering": 6 if fps == 60 else 3, "composing": 3}
+    return max(900, ceil(seconds * factor.get(stage, 1)))
+
+
+def acquire_lock(destination, stack):
+    guard = destination / ".busy"
+    try:
+        if os.name == "nt":
+            # Windows removes the lock even if a stdio host closes its whole job object.
+            # O_EXCL also respects the legacy directory lock used by the video library.
+            fd = os.open(guard, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_TEMPORARY)
+            stack.callback(os.close, fd)
+        else:
+            guard.mkdir()
+            stack.callback(guard.rmdir)
+    except OSError as exc:
+        if not isinstance(exc, FileExistsError) and not guard.exists():
+            raise
+        raise ValueError(f"Project busy: {guard}. Check the active job before retrying.") from None
 
 
 def build_video(
@@ -46,18 +149,33 @@ def build_video(
     speaker=None,
     show_progress=False,
     preview_job=None,
+    reuse_job=None,
+    timeouts=None,
+    _job=None,
 ):
-    job = uuid.uuid4().hex
+    job = _job or uuid.uuid4().hex
     folder = JOBS / job
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=bool(_job))
     log = folder / "build.log"
     log.touch()
     state = dict(
-        job_id=job, project=project, quality=quality, log=str(log), warnings=[], stages=[]
+        job_id=job, project=project, quality=quality, log=str(log), warnings=[], stages=[],
+        started_at=time.time(), worker_pid=os.getpid(), stage_seconds={}
     )
     status = folder / "status.json"
 
+    last = time.monotonic()
+
+    def finish_stage():
+        nonlocal last
+        now = time.monotonic()
+        if "state" in state:
+            state["stage_seconds"][state["state"]] = round(now - last, 3)
+        last = now
+        state["elapsed_seconds"] = round(time.time() - state["started_at"], 3)
+
     def stage(name):
+        finish_stage()
         # Keep the entire sequence even when several stages fit in one UI poll.
         if name != "failed":
             state["stages"].append(name)
@@ -74,10 +192,10 @@ def build_video(
                 stdin=subprocess.DEVNULL,
                 stdout=f,
                 stderr=f,
-                timeout=900,
+                timeout=timeout_budget(state["state"], seconds, fps, limits),
             )
 
-    lock = None
+    locks = ExitStack()
     try:
         stage("validating")
         if show_progress:
@@ -85,10 +203,17 @@ def build_video(
                 preferences.launch(job)
             except OSError as error:
                 state["warnings"].append(f"Progress window unavailable: {error}")
-        base = ROOT / "examples"
-        cfg = read(base / "config.json")
-        if (base / "config.local.json").exists():
-            cfg["render"].update(read(base / "config.local.json"))
+        cfg = config()
+        render = cfg["render"]
+        limits = {**render.get("timeouts", {}), **(timeouts or {})}
+        for key in limits:
+            if key not in ("voicing", "rendering", "composing"):
+                raise ValueError(f"Unknown timeout stage {key}")
+            timeout_budget(key, 0, 15, limits)
+        destination = project_path(cfg, project, quality, output=True)
+        fps = render[quality]["fps"]
+        if fps not in (15, 60):
+            raise ValueError("Unsupported FPS")
         if burn is None:
             burn = cfg["subtitle"]["burn_in"]
         enabled = cfg["voice"]["enabled"] if voice is None else voice
@@ -100,41 +225,24 @@ def build_video(
         if mode not in ("windows", "kokoro", "mock", "silent"):
             raise ValueError("Voice engine unavailable")
         state.update(mode=mode, burn_in=burn)
-        if not re.fullmatch(r"[\w][\w -]*", project) or quality not in (
-            "preview",
-            "final",
-        ):
-            raise ValueError("Invalid project or quality")
-        projects = (base / cfg["projects_root"]).resolve()
-        source = (projects / project).resolve()
-        if source.parent != projects or any(
-            (source / f).resolve().parent != source
-            for f in ("scene.py", "narration.json")
-        ):
-            raise ValueError("Invalid project path")
-        if not (source / "scene.py").is_file():
-            raise FileNotFoundError(source / "scene.py")
-        data = read(source / "narration.json")
-        if title := lesson_title(data):
-            state["title"] = title
-        write(status, state)
-        plan = timing.prepare(data, cfg["timeline"])
-        render = cfg["render"]
-        fps = render[quality]["fps"]
-        if preview_job:
-            if quality != "final" or fps != 60 or render[quality]["height"] != 1080:
+        if reuse_job:
+            state["reuse_job"] = reuse_job
+            state["cache_hits"] = []
+        else:
+            source, data, plan, notes = load_lesson(cfg, project, quality)
+            state["warnings"].extend(notes)
+            if title := lesson_title(data):
+                state["title"] = title
+            seconds = sum(max(c["reading"], c.get("min_duration", 0)) + c["pause_after"]
+                          for c in plan.values())
+        if preview_job is not None:
+            if reuse_job or quality != "final" or fps != 60 or render[quality]["height"] != 1080:
                 raise ValueError("Expected 1080p60 final preset")
+            published(preview_job, project, "preview")
             state["preview_job"] = preview_job
-        if fps not in (15, 60):
-            raise ValueError("Unsupported FPS")
-        output_root = (base / cfg["output_root"]).resolve()
-        destination = (output_root / project / quality).resolve()
-        if not destination.is_relative_to(output_root):
-            raise ValueError("Invalid output path")
+        write(status, state)
         destination.mkdir(parents=True, exist_ok=True)
-        guard = destination / ".busy"
-        guard.mkdir()
-        lock = guard
+        acquire_lock(destination, locks)
         if (ROOT / "cache/.cleaning").exists():
             raise ValueError("Cache cleanup in progress")
         py = render["python"] or sys.executable
@@ -145,79 +253,113 @@ def build_video(
             text=True,
             timeout=30,
         ).strip()
-        spoken = mode in ("windows", "kokoro")
-        opts = cfg["voice"]
-        opts["speaker"] = speaker or (
-            "Microsoft Huihui Desktop" if mode == "windows" else opts["speaker"]
-        )
-        state["cue_count"] = len(plan)
-        if mode != "silent":
-            progress.report(folder, "voicing", 0, len(plan))
-        stage("reading" if mode == "silent" else "voicing")
-        if mode == "kokoro":
-            write(
-                folder / "voice_request.json", dict(plan=plan, options=opts, ffmpeg=ff)
-            )
-            run(
-                [sys.executable, "-m", "manim_teacher.kokoro", folder],
-                dict(os.environ, PYTHONPATH=str(ROOT), PYTHONUTF8="1"),
-            )
-            response = read(folder / "voice_response.json")
-            plan, hits = response["plan"], response["hits"]
+        if reuse_job:
+            previous, old = published(reuse_job, project, quality)
+            mode = old["mode"]
+            for key in ("mode", "voice_used", "speaker", "title", "cue_count",
+                        "sync_level", "preview_job", "warnings"):
+                if key in old:
+                    if key == "warnings":
+                        state[key].extend(old[key])
+                    else:
+                        state[key] = old[key]
+            stage("reusing")
+            names = ["silent.mp4", "timeline.json"]
+            if mode != "silent":
+                names.append("narration.wav")
+            for name in names:
+                src = previous / name
+                if src.is_symlink() or not src.is_file() or not src.stat().st_size:
+                    raise ValueError(f"Missing or invalid master: {name}")
+                shutil.copyfile(src, folder / name)
+            t = read(folder / "timeline.json")
+            if t["fps"] != fps or t["total_frames"] != old["total_frames"]:
+                raise ValueError("Source timeline does not match manifest")
         else:
-            hits = audio.voices(plan, mode, opts, folder, ROOT / "cache/voice", ff, run)
-        sync = {"windows": "native_bookmark", "kokoro": "model_duration"}.get(
-            mode, "estimated"
-        )
-        state.update(
-            voice_used=spoken,
-            cache_hits=hits,
-            sync_level="pcm"
-            if spoken and not any(c["anchors"] for c in plan.values())
-            else sync,
-        )
-        if mode == "mock":
-            state["warnings"].append("No spoken audio. Markers estimated.")
-        write(folder / "plan.json", dict(plan=plan, fps=fps))
-        progress.report(folder, "rendering", 0, len(plan))
-        stage("rendering")
-        env = os.environ.copy()
-        env.update(
-            PYTHONPATH=os.pathsep.join([str(ROOT), str(source)]),
-            MT_PLAN=str(folder / "plan.json"),
-            PYTHONUTF8="1",
-            PYTHONIOENCODING="utf8",
-        )
-        if render["tex_bin"]:
-            env["PATH"] = render["tex_bin"] + os.pathsep + env["PATH"]
-        run(
-            [
-                py,
-                "-m",
-                "manim",
-                "-ql" if quality == "preview" else "-qh",
-                "--fps",
-                str(fps),
-                "--renderer",
-                "cairo",
-                "--disable_caching",
-                "--progress_bar",
-                "none",
-                "--media_dir",
-                "media",
-                "-o",
-                "silent",
-                source / "scene.py",
-                data["scene"],
-            ],
-            env,
-        )
-        stage("timing")
-        t = read(folder / "timeline.json")
-        movies = list((folder / "media").rglob("silent.mp4"))
-        if len(movies) != 1 or t["fps"] != fps or t["total_frames"] <= 0:
-            raise RuntimeError("Invalid render outputs")
-        shutil.move(movies[0], folder / "silent.mp4")
+            spoken = mode in ("windows", "kokoro")
+            opts = cfg["voice"]
+            opts["speaker"] = speaker or (
+                "Microsoft Huihui Desktop" if mode == "windows" else opts["speaker"]
+            )
+            state["cue_count"] = len(plan)
+            if mode != "silent":
+                progress.report(folder, "voicing", 0, len(plan))
+            stage("reading" if mode == "silent" else "voicing")
+            if mode == "kokoro":
+                write(
+                    folder / "voice_request.json", dict(plan=plan, options=opts, ffmpeg=ff)
+                )
+                run(
+                    [sys.executable, "-m", "manim_teacher.kokoro", folder],
+                    dict(os.environ, PYTHONPATH=str(ROOT), PYTHONUTF8="1"),
+                )
+                response = read(folder / "voice_response.json")
+                plan, hits = response["plan"], response["hits"]
+            else:
+                hits = audio.voices(plan, mode, opts, folder, ROOT / "cache/voice", ff, run)
+            sync = {"windows": "native_bookmark", "kokoro": "model_duration"}.get(
+                mode, "estimated"
+            )
+            state.update(
+                voice_used=spoken,
+                cache_hits=hits,
+                sync_level="pcm"
+                if spoken and not any(c["anchors"] for c in plan.values())
+                else sync,
+            )
+            if mode == "mock":
+                state["warnings"].append("No spoken audio. Markers estimated.")
+            write(folder / "plan.json", dict(plan=plan, fps=fps))
+            seconds = sum(timing.duration_frames(c, fps, 0) + ceil(c["pause_after"] * fps)
+                          for c in plan.values()) / fps
+            progress.report(folder, "rendering", 0, len(plan))
+            stage("rendering")
+            env = os.environ.copy()
+            env.update(
+                PYTHONPATH=os.pathsep.join([str(ROOT), str(source)]),
+                MT_PLAN=str(folder / "plan.json"),
+                PYTHONUTF8="1",
+                PYTHONIOENCODING="utf8",
+            )
+            if render["tex_bin"]:
+                env["PATH"] = render["tex_bin"] + os.pathsep + env["PATH"]
+            run(
+                [
+                    py,
+                    "-m",
+                    "manim",
+                    "-ql" if quality == "preview" else "-qh",
+                    "--fps",
+                    str(fps),
+                    "--renderer",
+                    "cairo",
+                    "--disable_caching",
+                    "--progress_bar",
+                    "none",
+                    "--media_dir",
+                    "media",
+                    "-o",
+                    "silent",
+                    source / "scene.py",
+                    data["scene"],
+                ],
+                env,
+            )
+            stage("timing")
+            t = read(folder / "timeline.json")
+            movies = list((folder / "media").rglob("silent.mp4"))
+            if len(movies) != 1 or t["fps"] != fps or t["total_frames"] <= 0:
+                raise RuntimeError("Invalid render outputs")
+            shutil.move(movies[0], folder / "silent.mp4")
+            state["speaker"] = opts["speaker"] if spoken else None
+            state["warnings"].extend(t.get("layout_warnings", []))
+            for row in t["cues"]:
+                extra = row.get("overrun_frames", 0)
+                if extra >= fps * 0.5:
+                    state["warnings"].append(
+                        f"ACTION_EXTENDED {row['id']} +{extra} frames ({extra / fps:.2f}s)"
+                    )
+        seconds = t["total_frames"] / fps
         files = dict(
             silent="silent.mp4",
             timeline="timeline.json",
@@ -233,11 +375,12 @@ def build_video(
             "-progress", "composing.progress", "-i", "silent.mp4",
         ]
         if mode != "silent":
-            stage("mixing")
-            audio.mix(t, folder)
-            for c in t["cues"]:
-                c["audio"] = str(folder / c["audio"])
-            write(folder / "timeline.json", t)
+            if not reuse_job:
+                stage("mixing")
+                audio.mix(t, folder)
+                for c in t["cues"]:
+                    c["audio"] = str(folder / c["audio"])
+                write(folder / "timeline.json", t)
             files["audio"] = "narration.wav"
             cmd += ["-i", "narration.wav", "-c:a", "aac", "-b:a", "128k"]
         state["total_frames"] = t["total_frames"]
@@ -262,30 +405,37 @@ def build_video(
             (folder / "subtitles.ass").replace(folder / files["ass"])
         stage("publishing")
         out = destination / job
-        result = dict(
-            state,
-            state="succeeded",
-            duration_seconds=t["total_frames"] / fps,
-            artifacts={k: str(out / v) for k, v in files.items()},
-            speaker=opts["speaker"] if spoken else None,
-        )
-        write(folder / "manifest.json", result)
         out.mkdir()
         (out / "compatibility").mkdir()
-        for name in files.values():
+        for key, name in files.items():
+            if key == "manifest":
+                continue
             if not (folder / name).stat().st_size:
                 raise RuntimeError("Empty output: " + name)
             (folder / name).replace(out / name)
+        finish_stage()
+        result = dict(
+            state,
+            state="succeeded",
+            duration_seconds=seconds,
+            artifacts={k: str(out / v) for k, v in files.items()},
+        )
+        write(out / "manifest.json", result)
         write(destination / "latest.json", result)
         write(status, result)
         return result
     except Exception as e:
         reason = str(e)
+        if isinstance(e, subprocess.TimeoutExpired):
+            state["timeout_seconds"] = e.timeout
+            info = progress.details(folder, state).get("progress", {})
+            state["last_progress"] = info
+            reason = (f"{state['state']} timed out after {e.timeout}s "
+                      f"({info.get('done')}/{info.get('total')}). Check build.log or increase timeouts.")
         if isinstance(e, subprocess.CalledProcessError):
             reason += "\n" + log.read_text(encoding="utf8", errors="replace")[-1000:]
         state.update(stage=state["state"], error=reason, error_code=type(e).__name__)
         stage("failed")
         return state
     finally:
-        if lock:
-            lock.rmdir()
+        locks.close()

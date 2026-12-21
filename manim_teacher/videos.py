@@ -3,8 +3,6 @@
 import re
 from datetime import datetime
 
-from PySide6.QtCore import QFile
-
 from . import pipeline
 
 CLEANUP_FAILED = 3
@@ -98,6 +96,8 @@ def locate(row):
 
 
 def recycle(path):
+    from PySide6.QtCore import QFile
+
     if not QFile(str(path)).moveToTrash():
         raise OSError("移入回收站失败，请检查文件占用和磁盘设置")
 

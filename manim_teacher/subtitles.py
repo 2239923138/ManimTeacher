@@ -15,6 +15,13 @@ def stamp(frame, fps, ass=False):
     )
 
 
+def wrapped(part, key):
+    lines = [line for item in part["text"].splitlines() for line in wrap(item, 24)]
+    if not 1 <= len(lines) <= 2:
+        raise ValueError(f"Split long caption: {key}")
+    return "\n".join(lines)
+
+
 def captions(t):
     last = 0
     for c in t["cues"]:
@@ -25,12 +32,7 @@ def captions(t):
             if not last <= start < end <= t["total_frames"]:
                 raise ValueError(f"Caption timing: {c['id']}")
             last = end
-            lines = [
-                line for item in part["text"].splitlines() for line in wrap(item, 24)
-            ]
-            if not 1 <= len(lines) <= 2:
-                raise ValueError(f"Split long caption: {c['id']}")
-            yield start, end, "\n".join(lines), c.get("emphasis", [])
+            yield start, end, wrapped(part, c["id"]), c.get("emphasis", [])
 
 
 def styled(text, emphasis):

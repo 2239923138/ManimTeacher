@@ -9,7 +9,7 @@ description: 使用本地 manim-teacher MCP 服务创作或修改中文 Manim �
 
 ## 确定任务
 
-本技能指定使用注册名为 `manim-teacher` 的 MCP 服务。下文的 `get_preferences`、`open_settings`、`list_resources`、`build_video`、`get_status` 均从该服务调用，不使用其他服务的同名工具。若客户端按需加载工具，先按服务名查找。若仍无法连接，说明连接问题，勿声称已读取偏好或完成制作。
+本技能指定使用注册名为 `manim-teacher` 的 MCP 服务。下文的 `get_preferences`、`open_settings`、`list_resources`、`validate_project`、`build_video`、`get_status`、`recompose_video`、`export_video` 均从该服务调用，不使用其他服务的同名工具。若客户端按需加载工具，先按服务名查找。若仍无法连接，说明连接问题，勿声称已读取偏好或完成制作。
 
 开始创作前先调用 `manim-teacher` 的 get_preferences。优先级为本次对话明确要求、用户保存的偏好、内置默认。只在本次请求中覆盖参数。用户提出打开设置时调用 open_settings，保存后重新读取。需要教学素材时调用 list_resources，查询已有任务时用 job_id 调用 get_status。
 
@@ -29,7 +29,7 @@ description: 使用本地 manim-teacher MCP 服务创作或修改中文 Manim �
 
 ## 编排动作和字幕
 
-写或修改动画、讲稿时间标记前，读 [强调与时间轴示例](references/focus-and-timing.md)。以下规则同样适用于无声视频。
+写或修改动画、讲稿时间标记前，读 [强调与时间轴示例](references/focus-and-timing.md)。位图、复杂分组和公式排版先查 [Manim 常见问题](references/manim-pitfalls.md)。滑块、动态读数、热图和轨迹参照 [连续动画](references/continuous-animation.md)。以下规则同样适用于无声视频。
 
 - **先问，等学生观察，再揭晓。** 问题和答案优先分属两个 `narrate`。提问时保留未知量，等到答案段才开始写结果、改变选项颜色或展示最终拼法。检查标题和字幕也没有提前给出结论。
 - **讲到哪里，动作才走到哪里。** 同一语气的连贯短句可共用一段，按语义切换字幕。句内换焦点或出现新推理时，用同一书签驱动对应字幕和 `cue.wait_until`。避免开头播完所有动作、余下几句靠静帧补足。不要为填时间添加无关运动。
@@ -39,7 +39,8 @@ description: 使用本地 manim-teacher MCP 服务创作或修改中文 Manim �
 ## 制作与交付
 
 1. 写代码前确认客户端和服务可访问同一工作区。读取工程的 README.md、examples/ip/scene.py 与 examples/ip/narration.json，参考其接口和对象关系。仅写入用户允许的工程，不执行陌生项目代码。
-2. 新课使用稳定的英文工程 ID，在 examples/<project>/ 新建 scene.py 和 narration.json，避免覆盖示例。在 narration.json 顶层填写简短的中文课程标题 `title`，如「跨网段通信的第一跳」。标题供视频管理和进度窗显示，调用 `build_video` 时仍用工程 ID。场景继承 `TeachingScene`。每段使用唯一的 `narrate` ID，逐一匹配讲稿。字段与可运行的片段见时间轴参考页。
+2. 新课使用稳定的英文工程 ID，在 examples/<project>/ 新建 scene.py 和 narration.json，避免覆盖示例。在 narration.json 顶层填写简短的中文课程标题 `title`，如「跨网段通信的第一跳」。标题供视频管理和进度窗显示，调用 `build_video` 时仍用工程 ID。场景继承 `TeachingScene`。每段使用唯一的 `narrate` ID，逐一匹配讲稿。可把辅助函数和数据拆到同目录模块和文件，素材路径相对 `Path(__file__).resolve().parent`。用 `cue.remaining()` 分配时间，避免改写内部帧记录。
 3. **提交前对照源码和讲稿走一遍关键镜头。** 能追踪结果的来源吗？换向、交接或落位时有没有突跳、急停或多余的停顿？最快处仍看得清关键反馈吗？字幕切换时重点还在吗？有没有提前揭晓、遮挡、越界或侵入字幕区？有问题先修正。无需打开成片。
-4. 通过一次 `build_video` 提交整个项目，默认 `quality=preview`（480p15），只有明确要求高清才传 `quality=final`（1080p60）。音色可选 zf_001 或 zm_010。偏好默认外挂 ASS，明确要求烧录时传 `subtitles=true`。失败时看 stage、error 和本机日志，修正后重新提交。
-5. 返回成片和同名 ASS 的本地链接，提示放在同一目录。说明有无配音、实际音色（如有）、同步来源和警告。按用户反馈或截图修改，未经请求不读取、观看或抽帧检查成片。
+4. 新课和较大修改先调用 `validate_project`，核对警告和关键段的计划帧。复杂布局在关键状态用 `self.check_layout(...)` 检查独立标签。静态检查和异常处理见 [调试指南](references/debugging.md)。
+5. 通过一次 `build_video` 提交整课。默认 `quality=preview`（480p15），只有明确要求高清、1080p 或 60 FPS 成品才用 `final`。精致、流畅等要求用于设计动作。长课用 `wait=false`，保存任务号并轮询 `get_status` 到终态。指定预览升级时带上 `preview_job`。仅切换已有视频的字幕交付方式用 `recompose_video`。
+6. 以成功结果的 `burn_in` 和 `artifacts` 为准。烧录版提供 MP4，外挂版同时提供同名 ASS，提示放在同一目录。按用户指定目录用 `export_video` 导出，需要归档当前工程时才加 `include_source=true`。说明有无配音、实际音色、同步来源及警告。按用户反馈或截图修改，未经请求不读取、观看或抽帧检查成片。

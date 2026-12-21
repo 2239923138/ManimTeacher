@@ -26,6 +26,28 @@
 - 无声模式也支持书签，按阅读时长估算。一般省略 `duration`。需要看清复杂推导时局部用 `min_duration`。提问后用 `pause_after` 留思考时间，这时图形保留、该段字幕已经结束。若必须继续看题，将必要条件留在板书中。不要用一串手写秒数代替语义定位。
 - 出现 `ACTION_OVERRUN`，说明先前动作已经越过标记。把准备动作移到前一段，或拆成两个有意义的讲解段。不要把强调压成一闪而过，也不要删掉关键书签来绕过报错。
 
+## 给动作预留时间
+
+`validate_project` 的 `marker_frames` 从该段开头算起。实际渲染中 `cue.target_frame("lower")` 返回整场绝对帧，省略名字返回计划段末，不含段后停顿。`remaining_frames` 返回剩余帧，`remaining` 返回可用秒数。`pad` 按秒向上取整到帧后扣除。剩余量最少为零，此时不能把零传给 `self.play`。
+
+```python
+with self.narrate("look") as cue:
+    seconds = cue.remaining("lower", pad=0.4)
+    if seconds < 0.5:
+        raise ValueError("look 段画框时间不足，请提前引入线段")
+    self.play(Create(box), run_time=min(0.8, seconds))
+    cue.wait_until("lower")
+    self.play(Transform(box, next_box), run_time=0.65)
+```
+
+| 字段 | 对时间的影响 |
+|---|---|
+| `duration` | 替换无声阅读秒数，也改变估算书签的位置。真实配音使用实际语音时长 |
+| `min_duration` | 保证段内最少停留时间，原来的书签不动 |
+| `pause_after` | 段末字幕消失后再停顿，默认 0.3 秒 |
+
+无声阅读默认用 `max(1.3, len(spoken_text) / chars_per_second)`，默认每秒 5 字，空格也算一字。中英混排可在讲稿顶层或单段加 `"reading_mode": "mixed"`。估算时汉字 1，空白 0.2，英文字母 0.5，数字 0.8，逗号类 0.6，中文句号及问叹号 1.2。段内按累计权重比例放置书签，先四舍五入到 48 kHz 采样点，再向上取整到帧。旧稿默认 `uniform`，切换后先预检。公式和缩写仍优先写清 `spoken_text`。
+
 ## 可运行示例：先判断，再对齐
 
 两条线段左右错开。依次引导观察，移动同一个框，停下来让学生预测。下一段才平移线段，学生从两个端点同时重合看出等长。代码与 JSON 分别放在同一工程的 `scene.py` 和 `narration.json` 中。这个小例子演示时机，具体题目按需选用强调方式。

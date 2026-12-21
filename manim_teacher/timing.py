@@ -22,6 +22,37 @@ def duration_frames(cue, fps, action):
     return max(action, voice, ceil(cue.get("min_duration", 0) * fps))
 
 
+def reading_units(text, mode):
+    """Cumulative positions in tenths of a Chinese character. Only for estimates."""
+    if mode not in ("uniform", "mixed"):
+        raise ValueError("reading_mode must be uniform or mixed")
+    positions = [0]
+    for ch in text:
+        size = 10
+        if mode == "mixed":
+            if ch.isspace():
+                size = 2
+            elif ch in "，、；：,;:":
+                size = 6
+            elif ch in "。！？!?":
+                size = 12
+            elif ch.isascii() and ch.isalpha():
+                size = 5
+            elif ch.isdigit():
+                size = 8
+        positions.append(positions[-1] + size)
+    return positions
+
+
+def estimate(c):
+    units = reading_units(c["spoken_text"], c.get("reading_mode", "uniform"))
+    n = max(1, round(RATE * c["reading"]))
+    c.update(source="estimated", anchors={
+        key: round(n * units[offset] / units[-1]) for key, offset in c["offsets"].items()
+    })
+    return n
+
+
 def auto_captions(display, spoken, marks):
     """Plan clause boundaries without cutting the waveform. Actual times come from the renderer."""
     one = [{"from": "$start", "text": display}]
@@ -92,19 +123,24 @@ def prepare(data, opts):
         bounds = ["$start", *marks]
         prev = -1
         for part in captions:
+            if part["from"] not in bounds:
+                raise ValueError(f"{key}: unknown caption marker {part['from']}")
             idx = bounds.index(part["from"])
             if idx <= prev or (prev == -1 and idx != 0) or not part["text"].strip():
                 raise ValueError(f"{key}: invalid caption")
             prev = idx
         if "".join(p["text"] for p in captions) != display:
             raise ValueError(f"{key}: captions disagree with display text")
-        reading = c.get("duration", max(1.3, len(spoken) / opts["chars_per_second"]))
+        mode = c.get("reading_mode", data.get("reading_mode", "uniform"))
+        units = reading_units(spoken, mode)[-1]
+        reading = c.get("duration", max(1.3, units / (10 * opts["chars_per_second"])))
         plan[key] = dict(
             c,
             spoken_text=spoken,
             display_text=display,
             offsets=marks,
             reading=reading,
+            reading_mode=mode,
             captions=captions,
             samples=0,
             anchors={},

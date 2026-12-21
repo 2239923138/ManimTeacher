@@ -1,10 +1,12 @@
 """Stage history, measured counters and relative work for the progress window."""
 
 import json
+import os
 from pathlib import Path
 
 STAGES = {
     "validating": "检查项目",
+    "reusing": "读取历史母版",
     "voicing": "生成配音",
     "reading": "计算阅读时长",
     "rendering": "绘制动画",
@@ -14,6 +16,27 @@ STAGES = {
     "composing": "合成视频",
     "publishing": "保存文件",
 }
+
+
+def alive(pid):
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel.OpenProcess(0x100000, False, pid)
+    if not handle:
+        return False
+    try:
+        return kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0) == 258
+    finally:
+        kernel.CloseHandle(ctypes.c_void_p(handle))
 
 
 def label(stage, state):
@@ -31,7 +54,10 @@ def window_steps(state):
     if not mode and active in ("voicing", "reading"):
         mode = "silent" if active == "reading" else "kokoro"
     weights = {"validating": 4}
-    if mode:
+    if state.get("reuse_job"):
+        weights.update(reusing=6, subtitling=3, composing=20 if state.get("burn_in") else 4,
+                       publishing=3)
+    elif mode:
         if mode == "silent":
             weights["reading"] = 2
         else:

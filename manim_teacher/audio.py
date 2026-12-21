@@ -7,7 +7,7 @@ from array import array
 from pathlib import Path
 
 from .progress import report
-from .timing import RATE, sample_at, set_events, ssml
+from .timing import RATE, estimate, sample_at, set_events, ssml
 
 
 def pcm(path):
@@ -46,14 +46,7 @@ def voices(plan, mode, options, folder, cache, ffmpeg, run):
     script = Path(__file__).with_name("speak.ps1")
     for i, c in enumerate(plan.values()):
         if mode in ("silent", "mock"):
-            n = max(1, round(RATE * c["reading"]))
-            c.update(
-                source="estimated",
-                anchors={
-                    k: round(n * v / len(c["spoken_text"]))
-                    for k, v in c["offsets"].items()
-                },
-            )
+            n = estimate(c)
             if mode == "mock":
                 c.update(samples=n, audio=f"{i}.wav", source="test")
                 save(

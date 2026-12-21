@@ -1,6 +1,5 @@
 """Qt Quick settings and progress windows. UI never runs on the MCP stdio thread."""
 
-import ctypes
 import json
 import os
 import random
@@ -33,18 +32,7 @@ from .preview import TEXT
 VIEWS = Path(__file__).with_name("views")
 
 
-def parent_alive(pid):
-    if os.name != "nt":
-        return os.getppid() == pid
-    kernel = ctypes.windll.kernel32
-    kernel.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel.OpenProcess(0x100000, False, pid)
-    if not handle:
-        return False
-    try:
-        return kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0) == 258
-    finally:
-        kernel.CloseHandle(ctypes.c_void_p(handle))
+parent_alive = progress.alive
 
 
 def spawn(module, args, stdin=subprocess.DEVNULL, **streams):

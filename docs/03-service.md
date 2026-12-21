@@ -4,21 +4,30 @@
 
 AI 写完源文件后提交 build_video。服务内部完成校验、TTS、时长清单、Manim、时间轴、字幕、音频、FFmpeg、产物发布。服务不需要调用大语言模型。正常路径中没有让 AI 再去读取 SRT、逐句合成、手算时长或手工拼命令的步骤。
 
+## 后台任务与超时
+
+`build_video` 与 `recompose_video` 默认等待完成。传 `wait=false` 后由独立进程制作。保存返回的任务号，调用 `get_status` 查询。初始 `queued` 表示已提交，未获得该画质的写入锁时会失败。服务重启后可查询落盘记录。制作中不要修改项目文件。宿主强制关闭进程树或机器重启时无法自动续渲，若状态为 `WORKER_EXIT`，检查任务日志，确认中断后重新提交。Windows 制作锁以独占临时文件 `.busy` 实现，进程退出时系统自动释放。旧版和管理操作可能使用同名目录，确认没有活动任务后再处理残留目录。
+
+每个子进程单独计时。默认预算至少 900 秒，配音取预计阅读总时长的 6 倍，绘制按计划段长含停顿取 3 倍（15 FPS）或 6 倍（60 FPS），合成取实际时间轴的 3 倍。预算只是保护上限，不是预计耗时。MCP 可传 `timeouts={"rendering":3600,"composing":1200}`，CLI 用 `--rendering-timeout 3600 --composing-timeout 1200`，语音对应 `voicing`。也可在 examples/config.local.json 顶层加入 `timeouts`，单次请求按阶段覆盖，单位为正整数秒。
+
+`elapsed_seconds` 记录总耗时，`stage_seconds` 记录各阶段耗时，发布计时截止到产物移入版本目录。超时返回 `timeout_seconds` 和 `last_progress`。绘制进度单位为段，合成进度单位为帧。查看 `jobs/<job_id>/build.log` 可定位具体出错代码。
+
 ## 当前制作进度协议
 
 `build_video` 确定配音选项并创建任务后，在检查项目时按偏好启动进度窗。若返回 `needs_input`，尚未开始制作。Agent 写稿、调用 `get_preferences` 和查询 `get_status` 都不会启动进度窗。
 
-[制作核心](../manim_teacher/pipeline.py)将当前状态写入 `jobs/<job_id>/status.json` 的 `state`，用 `stages` 按顺序保留已进入的阶段。无声任务经过 7 步，配音任务经过 8 步。
+[制作核心](../manim_teacher/pipeline.py)将当前状态写入 `jobs/<job_id>/status.json` 的 `state`，用 `stages` 按顺序保留已进入的阶段。无声任务经过 7 步，配音任务经过 8 步。历史母版重合成只经过 validating、reusing、subtitling、composing、publishing 五步。
 
 | 阶段 | 何时执行 | 进度来源 |
 |---|---|---|
 | `validating` 检查项目 | 全部 | 检查完成 |
+| `reusing` 读取历史母版 | 重合成 | 校验并复制纯动画、时间轴及已有音轨 |
 | `reading` 计算阅读时长 | 无声 | 估算完成 |
-| `voicing` 生成配音 | 启用语音或测试音 | 已完成段数 / 讲稿总段数 |
-| `rendering` 绘制动画 | 全部 | 已绘制段数 / 讲稿总段数 |
-| `timing` 对齐时间轴 | 全部 | 渲染结果校验完成 |
+| `voicing` 生成配音 | 新构建启用语音或测试音 | 已完成段数 / 讲稿总段数 |
+| `rendering` 绘制动画 | 新构建 | 已绘制段数 / 讲稿总段数 |
+| `timing` 对齐时间轴 | 新构建 | 渲染结果校验完成 |
 | `subtitling` 生成字幕 | 全部 | SRT 和 ASS 写入完成 |
-| `mixing` 混合音轨 | 启用语音或测试音 | 混音完成 |
+| `mixing` 混合音轨 | 新构建启用语音或测试音 | 混音完成 |
 | `composing` 合成视频 | 全部，烧录字幕也在此步执行 | FFmpeg 已输出帧数 / 时间轴总帧数 |
 | `publishing` 保存文件 | 全部 | 文件和版本指针写入成功 |
 

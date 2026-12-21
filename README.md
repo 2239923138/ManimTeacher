@@ -30,7 +30,7 @@ Agent 在写稿前先调用 get_preferences，当前对话明确要求优先，�
 
 ### 制作进度窗
 
-MCP 开始制作时默认弹出置顶进度窗，单次可传 `show_progress=false`，CLI 可加 `--progress`。窗口按顺序向上滚动，当前步骤在中间，上下两行显示上一步和下一步。关闭窗口不取消任务。仅在服务与用户共享交互桌面时可见。
+MCP 开始制作时默认弹出置顶进度窗，单次可传 `show_progress=false`，CLI 同样继承偏好，可加 `--progress` 或 `--no-progress`。窗口按顺序向上滚动，当前步骤在中间，上下两行显示上一步和下一步。关闭窗口不取消任务。仅在服务与用户共享交互桌面时可见。
 
 横条显示当前步骤的进度。配音和绘制动画按完成段数推进，合成按 FFmpeg 输出帧数推进。耗时很短的步骤也会从空到满，依次播完。右上角圆环按本次任务各步骤的权重估算总体进度，不能直接用来推算剩余时间。保存成功后显示 100%，圆环变成勾并浮现「完成」，随后窗口自动收起。后台制作无需等待界面动画。
 
@@ -87,9 +87,42 @@ MCP 开始制作时默认弹出置顶进度窗，单次可传 `show_progress=fal
 
 创作新课时，Skill 根据[分镜与动作示例](skills/manim-teacher/references/visual-storytelling.md)设计能看出因果关系的动作，再按[强调与时间轴示例](skills/manim-teacher/references/focus-and-timing.md)安排提问、停顿、圈选和揭晓。无配音时也可以用书签让动作跟上字幕。直接构建已有工程会执行现有场景；更新 Skill 后如需改变旧课的分镜，请让 Agent 修改场景和讲稿。
 
-示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。默认外置，显式传 `subtitles: true` 兼容旧版烧录参数。可用 `get_status` 读取 job_id 对应的记录。
+示例请求为 `build_video({"project":"ip","voice":true,"speaker":"zf_001"})`。省略 `subtitles` 时使用提交时的偏好，传 `true` 烧录，传 `false` 外挂 ASS。可用 `get_status` 读取 job_id 对应的记录。
 
 仅运行可信的场景脚本。构建会在本机执行 Python。新课复制 [示例](examples/ip) 到 examples 下独立子目录。只改本机渲染路径时在 examples/config.local.json 填写 python 和 tex_bin，避免提交个人路径。运行期间保留 jobs 中的逐句音频和诊断信息。
+
+## 长课、预检与重新合成
+
+升级后重启 MCP 服务并刷新客户端工具列表，同时复制完整的 Skill 目录。新版兼容原来的同步调用。普通预览仍是 480p15，强调画面精致和动作流畅时也先做预览。
+
+| 操作 | MCP 调用示例 |
+|---|---|
+| 写完脚本，估计段长和书签位置 | `validate_project({"project":"ip"})` |
+| 只提交一次，立即得到任务号 | `build_video({"project":"ip","voice":false,"wait":false})` |
+| 用返回的任务号查询 | `get_status({"job_id":"<job_id>"})` |
+| 用旧时间轴、纯动画及配音改出烧录版 | `recompose_video({"job_id":"<job_id>","burn_subtitles":true,"wait":false})` |
+| 导出播放文件到新子目录 | `export_video({"job_id":"<job_id>","destination":"D:/Courses"})` |
+
+CLI 提供相同入口。在下方命令中用实际任务号替换占位符。
+
+~~~powershell
+$py = '.runtime\Scripts\python.exe'
+& $py -m manim_teacher validate ip
+& $py -m manim_teacher build ip --mode silent --no-wait --no-progress
+$job = '替换为已完成或正在制作的任务号'
+& $py -m manim_teacher status $job
+# 确认原任务成功后，切换到烧录字幕并导出新版本
+$new = & $py -m manim_teacher recompose $job --burn | ConvertFrom-Json
+if ($new.state -eq 'succeeded') {
+    & $py -m manim_teacher export $new.job_id --destination D:/Courses --include-source
+}
+~~~
+
+- 预检不执行课程脚本。返回无声估算、字幕长度检查和静态诊断。辅助函数、动态 ID 及部分第三方符号仍需运行确认。用 [时间控制](skills/manim-teacher/references/focus-and-timing.md) 中的 `cue.remaining("mark", pad=0.2)` 分配时间，用 [布局检查](skills/manim-teacher/references/manim-pitfalls.md) 检查关键状态。中英混排可在讲稿顶层或单段选择 `"reading_mode":"mixed"`。
+- 后台任务先返回 `queued`，每隔数秒查询，直到 `succeeded` 或 `failed`。制作期间保持客户端开启。断线后凭原任务号续查。每个任务独立启动进程，同工程同画质忙时返回失败，不排队重试。宿主若终止整个进程树，任务可能中断，Windows 新版构建锁随进程退出释放，详见 [服务协议](docs/03-service.md)。
+- 以制作结果的 `burn_in` 为准。重新合成仅适用于仍保留完整母版的历史版本。字幕文字和切换点来自原时间轴，字体来自当前配置。源文件改动需要重新构建。高清请求可传 `preview_job` 或 CLI 的 `--preview-job` 关联同工程预览，仍使用当前源码和本次选择的参数，保留预览。
+- 导出目录为绝对本机路径，自动新建以工程、画质和任务号命名的子目录，已有同名目录时拒绝覆盖。默认提供 MP4、ASS 和兼容 SRT。可选 `include_source=true`，同时复制当前工程的 Python、JSON、SVG、PNG、JPEG、CSV、NPY 文件到 `current-source`，跳过隐藏文件、Python 缓存和 `*.local.json`。不含历史源码快照、外部引用或模型。
+- [连续动作示例](skills/manim-teacher/references/continuous-animation.md) 演示曲线和实时读数。[排错指南](skills/manim-teacher/references/debugging.md) 说明静态诊断、日志与警告。运行 `.runtime\Scripts\python.exe tests/mcp_long.py` 可在临时目录实测低清后台制作、切换字幕与导出。
 
 ## 语音与同步
 
