@@ -5,6 +5,8 @@ __pycache__/
 output/
 jobs/
 cache/
+media/
+/examples/router_fabric/pages/slide-*.png
 *.egg-info/
 build/
 .runtime/
